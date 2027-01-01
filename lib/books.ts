@@ -37,6 +37,8 @@ export interface ReaderRecord {
   text_zh: string | null;
   title_yue: string | null;
   text_yue: string | null;
+  title_yue_text?: string | null;
+  text_yue_text?: string | null;
   audio_ref: string | null;
   audio_ref_yue: string | null;
   text_fr?: string | null;
@@ -65,8 +67,22 @@ const sample = (book: Book): ReaderRecord => ({
 
 export const sampleRecords: ReaderRecord[] = books.map(sample);
 
-export const services = [
-  { name: "Divine Liturgy", time: "Sunday — time to confirm", note: "Placeholder. Add confirmed Hong Kong service time." },
-  { name: "Vespers / Evening Prayer", time: "Saturday — time to confirm", note: "Placeholder. Add confirmed time and location." },
-  { name: "Bible Study", time: "Weekday — time to confirm", note: "Placeholder. Add language and meeting link if public." },
-];
+// Church name/address/service times live in lib/church.ts (single edit point).
+
+/** Human-readable section labels (EN · 中文). Synaxarium keys are month-day. */
+export const sectionLabels: Record<string, string> = {
+  "matins": "Matins 晨禱", "vespers": "Vespers 晚禱",
+  "st-basil": "St Basil 聖巴西略禮儀", "st-gregory": "St Gregory 聖額我略禮儀",
+  "st-cyril": "St Cyril 聖濟利祿禮儀",
+  "3rd": "Third Hour 第三時辰", "6th": "Sixth Hour 第六時辰",
+  "9th": "Ninth Hour 第九時辰", "sunset": "Sunset Hour 日落時辰",
+  "setar": "Setar (Veil) 帷幕時辰", "midnight": "Midnight Hour 午夜時辰",
+  "evening-noom": "Evening Noom 晚間祈禱", "selective": "Selected Prayers 精選祈禱",
+  "sheet1": "Full text 全文", "engagement": "Engagement 訂婚禮",
+};
+export function sectionLabel(key: string): string {
+  if (sectionLabels[key]) return sectionLabels[key];
+  const m = key.match(/^([a-z]+)-(\d+)$/);
+  if (m) return `${m[1][0].toUpperCase()}${m[1].slice(1)} ${m[2]}`;
+  return key;
+}
