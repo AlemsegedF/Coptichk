@@ -17,14 +17,25 @@ export function loadCounts(): Record<string, number> {
 }
 
 export function loadBookRecords(slug: string): ReaderRecord[] | null {
-  const file = path.join(process.cwd(), "data", "generated", `${slug}.json`);
-  if (!existsSync(file)) return null;
-  try {
-    const parsed = JSON.parse(readFileSync(file, "utf-8")) as ReaderRecord[];
-    return Array.isArray(parsed) && parsed.length > 0 ? parsed : null;
-  } catch {
-    return null;
+  const dir = path.join(process.cwd(), "data", "generated");
+  const read = (file: string): ReaderRecord[] => {
+    try {
+      const parsed = JSON.parse(readFileSync(file, "utf-8")) as ReaderRecord[];
+      return Array.isArray(parsed) ? parsed : [];
+    } catch { return []; }
+  };
+  // Large books may be split into <slug>.part1.json, part2, ... for hosting limits.
+  const parts: ReaderRecord[] = [];
+  for (let i = 1; ; i++) {
+    const part = path.join(dir, `${slug}.part${i}.json`);
+    if (!existsSync(part)) break;
+    parts.push(...read(part));
   }
+  if (parts.length > 0) return parts;
+  const file = path.join(dir, `${slug}.json`);
+  if (!existsSync(file)) return null;
+  const parsed = read(file);
+  return parsed.length > 0 ? parsed : null;
 }
 
 export interface SynaxariumEntry {
