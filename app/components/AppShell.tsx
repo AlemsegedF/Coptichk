@@ -69,7 +69,6 @@ export default function AppShell({ children }: { children: React.ReactNode }) {
           <Link href="/church">Church</Link>
         </nav>
       </footer>
-      <a className="floatContact" href={church.whatsappUrl} target="_blank" rel="noreferrer" aria-label="Message Fr Dawoud on WhatsApp">✉ Fr Dawoud</a>
       <nav className="bottomNav" aria-label="Primary">
         {NAV.map((n) => (
           <Link

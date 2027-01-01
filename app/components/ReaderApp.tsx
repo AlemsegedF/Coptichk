@@ -23,6 +23,13 @@ const PAGE = 60;
 const anchorId = (r: ReaderRecord) => `rec-${r.section_key}-${r.sequence_index}`;
 const titleOf = (r: ReaderRecord) =>
   r.title_en ?? r.title_zh ?? r.title_ar ?? (r.text_en ?? "").slice(0, 80) ?? r.section_key;
+/** Sub-title shown in Contents: the entry title, else its opening words. */
+const subtitleOf = (r: ReaderRecord) => {
+  const t = (r.title_en ?? r.title_zh ?? r.title_ar ?? "").trim();
+  if (t) return t.length > 90 ? `${t.slice(0, 90)}…` : t;
+  const body = (r.text_en ?? r.text_zh ?? r.text_ar ?? "").replace(/\s+/g, " ").trim();
+  return body.length > 90 ? `${body.slice(0, 90)}…` : body || `#${r.sequence_index}`;
+};
 
 export default function ReaderApp({
   bookSlug, records, usingSamples,
@@ -44,7 +51,15 @@ export default function ReaderApp({
   const [highlight, setHighlight] = useState<string | null>(null);
   const [saved, setSaved] = useState<Bookmark[]>([]);
   const [menuOpen, setMenuOpen] = useState(false);
+  const [mode, setMode] = useState<"page" | "scroll">("page");
+  const [entryIdx, setEntryIdx] = useState(0);
+  const [direction, setDirection] = useState<1 | -1>(1);
+  const [contentsOpen, setContentsOpen] = useState(false);
+  const [contentsQuery, setContentsQuery] = useState("");
+  const [expanded, setExpanded] = useState<Set<string>>(new Set());
   const lastRecentRef = useRef<string>("");
+  const touchRef = useRef<{ x: number; y: number; t: number } | null>(null);
+  const contentsRef = useRef<HTMLDivElement | null>(null);
 
   const available = useMemo(() => {
     const has = (k: LangKey) =>
@@ -60,6 +75,16 @@ export default function ReaderApp({
     const m = new Map<string, number>();
     records.forEach((r) => m.set(r.section_key, (m.get(r.section_key) ?? 0) + 1));
     return [...m.entries()];
+  }, [records]);
+
+  const grouped = useMemo(() => {
+    const m = new Map<string, { r: ReaderRecord; idx: number }[]>();
+    records.forEach((r, idx) => {
+      const list = m.get(r.section_key) ?? [];
+      list.push({ r, idx });
+      m.set(r.section_key, list);
+    });
+    return [...m.entries()].map(([key, entries]) => ({ key, entries }));
   }, [records]);
 
   const filtered = useMemo(() => {
@@ -80,6 +105,51 @@ export default function ReaderApp({
     recordRecent({ slug: bookSlug, section: r.section_key, seq: r.sequence_index, title: titleOf(r) });
   }, [bookSlug]);
 
+  const goTo = useCallback((idx: number, dir: 1 | -1 = 1) => {
+    const next = Math.max(0, Math.min(records.length - 1, idx));
+    setDirection(dir);
+    setEntryIdx(next);
+    const r = records[next];
+    if (r) {
+      remember(r);
+      try {
+        window.history.replaceState(null, "", `#${anchorId(r)}`);
+      } catch { /* hash update is best-effort */ }
+    }
+  }, [records, remember]);
+  const goNext = useCallback(() => goTo(entryIdx + 1, 1), [goTo, entryIdx]);
+  const goPrev = useCallback(() => goTo(entryIdx - 1, -1), [goTo, entryIdx]);
+
+  /** Swipe left = next reading, swipe right = previous. Vertical scroll untouched. */
+  const swipeHandlers = (onNext: () => void, onPrev: () => void) => ({
+    onTouchStart: (e: React.TouchEvent) => {
+      const t = e.touches[0];
+      touchRef.current = { x: t.clientX, y: t.clientY, t: Date.now() };
+    },
+    onTouchEnd: (e: React.TouchEvent) => {
+      const start = touchRef.current;
+      touchRef.current = null;
+      if (!start) return;
+      const t = e.changedTouches[0];
+      const dx = t.clientX - start.x;
+      const dy = t.clientY - start.y;
+      if (Date.now() - start.t > 900) return;
+      if (Math.abs(dx) < 48 || Math.abs(dx) < Math.abs(dy) * 1.4) return;
+      if (dx < 0) onNext(); else onPrev();
+    },
+  });
+
+  const openContents = () => {
+    const current = records[entryIdx];
+    if (current) setExpanded((prev) => new Set(prev).add(current.section_key));
+    setContentsOpen(true);
+    window.setTimeout(() => {
+      contentsRef.current
+        ?.querySelector('[aria-current="true"]')
+        ?.scrollIntoView({ block: "center" });
+    }, 80);
+  };
+
   useEffect(() => {
     const prefs = loadPrefs();
     setFontScale(prefs.fontScale);
@@ -94,11 +164,13 @@ export default function ReaderApp({
     const wantedSection = params.get("section");
     const hash = decodeURIComponent(window.location.hash.replace(/^#/, ""));
     const target = records.find((r) => anchorId(r) === hash);
-    if (wantedSection && records.some((r) => r.section_key === wantedSection)) {
-      setSection(wantedSection);
-      setShown(PAGE * 4);
-    } else if (target) {
+    if (target) {
+      setEntryIdx(records.indexOf(target));
       setShown(Math.max(PAGE, records.indexOf(target) + PAGE));
+    } else if (wantedSection && records.some((r) => r.section_key === wantedSection)) {
+      setSection(wantedSection);
+      setEntryIdx(records.findIndex((r) => r.section_key === wantedSection));
+      setShown(PAGE * 4);
     }
     if (target) {
       setHighlight(hash);
@@ -124,15 +196,26 @@ export default function ReaderApp({
   }, []);
 
   useEffect(() => {
-    if (activeIdx === null) return;
     const onKey = (e: KeyboardEvent) => {
-      if (e.key === "Escape") setActiveIdx(null);
-      if (e.key === "ArrowRight") setActiveIdx((i) => (i === null ? i : Math.min(filtered.length - 1, i + 1)));
-      if (e.key === "ArrowLeft") setActiveIdx((i) => (i === null ? i : Math.max(0, i - 1)));
+      const tag = (e.target as HTMLElement)?.tagName;
+      if (tag === "INPUT" || tag === "SELECT" || tag === "TEXTAREA") return;
+      if (e.key === "Escape") {
+        if (contentsOpen) setContentsOpen(false);
+        else if (activeIdx !== null) setActiveIdx(null);
+        return;
+      }
+      if (contentsOpen) return;
+      if (activeIdx !== null) {
+        if (e.key === "ArrowRight") setActiveIdx((i) => (i === null ? i : Math.min(filtered.length - 1, i + 1)));
+        if (e.key === "ArrowLeft") setActiveIdx((i) => (i === null ? i : Math.max(0, i - 1)));
+      } else if (mode === "page") {
+        if (e.key === "ArrowRight") goNext();
+        if (e.key === "ArrowLeft") goPrev();
+      }
     };
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
-  }, [activeIdx, filtered.length]);
+  }, [activeIdx, filtered.length, mode, contentsOpen, goNext, goPrev]);
 
   const pickLangs = (p: LangKey, s: LangKey | "none") => {
     setPrimary(p); setSecondary(s);
@@ -198,6 +281,8 @@ export default function ReaderApp({
   }, [date]);
 
   const active = activeIdx !== null ? filtered[activeIdx] : null;
+  const current = records[Math.min(entryIdx, records.length - 1)];
+  const contentsNeedle = contentsQuery.trim().toLowerCase();
 
   return (
     <main className={present ? "present" : ""} style={{ fontSize: `${fontScale}rem` }}>
@@ -209,6 +294,14 @@ export default function ReaderApp({
       <div className="readerToolbar" aria-label="Reader toolbar">
         <button type="button" className="toolBtn menuToggle" aria-expanded={menuOpen}
           onClick={() => setMenuOpen(!menuOpen)}>☰ Menu</button>
+        <button type="button" className="toolBtn contentsToggle" aria-haspopup="dialog"
+          aria-expanded={contentsOpen} onClick={openContents}>☰ Contents 目錄</button>
+        <div className="toolbarGroup" role="group" aria-label="Reading mode">
+          <button type="button" className="toolBtn" aria-pressed={mode === "page"}
+            onClick={() => setMode("page")}>⇄ Swipe</button>
+          <button type="button" className="toolBtn" aria-pressed={mode === "scroll"}
+            onClick={() => setMode("scroll")}>↕ Scroll</button>
+        </div>
         <span className="toolbarTitle">
           {activeBook.titleEn} <span lang="zh-Hant">{activeBook.titleZh}</span>
         </span>
@@ -300,7 +393,48 @@ export default function ReaderApp({
             <span aria-live="polite">{filtered.length.toLocaleString()} / {records.length.toLocaleString()}</span>
           </div>
           {usingSamples && <p className="notice" role="note">Sample placeholder only — this workbook has not been imported yet.</p>}
-          {filtered.length === 0 && <p className="churchIntro">No entries match “{query}” in this book.</p>}
+          {mode === "page" && current && (
+            <>
+              <div className="swipeArea" {...swipeHandlers(goNext, goPrev)}>
+                <article key={entryIdx} id={anchorId(current)}
+                  className={`card record pageRecord ${direction === 1 ? "slideNext" : "slidePrev"}`}>
+                  <div className="recordHead">
+                    <p className="meta">
+                      {sectionLabel(current.section_key)} · Reading {entryIdx + 1} of {records.length.toLocaleString()}
+                    </p>
+                    <div className="recordActions">
+                      <button type="button" className="toolBtn" aria-pressed={isSaved(current)}
+                        aria-label={isSaved(current) ? "Remove bookmark" : "Bookmark this entry"}
+                        onClick={() => onBookmark(current)}>
+                        {isSaved(current) ? "★ Saved" : "☆ Save"}
+                      </button>
+                      <ShareButton title={titleOf(current)} text={shareText(current)} url={shareUrl(current)} />
+                      <button type="button" className="toolBtn"
+                        onClick={() => { setActiveIdx(entryIdx); remember(current); }}>
+                        ⛶ Present
+                      </button>
+                    </div>
+                  </div>
+                  {parallel(current)}
+                  <p className="swipeHint" aria-hidden="true">← swipe → · 左右滑動翻頁</p>
+                </article>
+              </div>
+              <nav className="pageNav" aria-label="Reading navigation">
+                <button type="button" className="pageNavBtn" disabled={entryIdx === 0}
+                  onClick={goPrev} aria-label="Previous reading">← Prev</button>
+                <button type="button" className="pageNavPos" onClick={openContents}
+                  aria-label="Open contents">
+                  {sectionLabel(current.section_key)}<br />
+                  <span>{entryIdx + 1} / {records.length.toLocaleString()}</span>
+                </button>
+                <button type="button" className="pageNavBtn" disabled={entryIdx >= records.length - 1}
+                  onClick={goNext} aria-label="Next reading">Next →</button>
+              </nav>
+            </>
+          )}
+          {mode === "scroll" && filtered.length === 0 && <p className="churchIntro">No entries match “{query}” in this book.</p>}
+          {mode === "scroll" && (
+          <>
           <div className="recordList">
             {filtered.slice(0, shown).map((r, i) => (
               <article key={`${r.section_key}-${r.sequence_index}-${i}`}
@@ -330,13 +464,21 @@ export default function ReaderApp({
               Show more ({(filtered.length - shown).toLocaleString()} remaining)
             </button>
           )}
+          </>)}
         </section>
 
         <aside className="sideMenu rightMenu" aria-label="Sections">
           <h2>Sections</h2>
+          <button type="button" className="contentsOpenBtn" onClick={openContents}>
+            ☰ Contents — titles &amp; sub-titles 目錄
+          </button>
           <label className="srOnly" htmlFor="section-select">Choose section</label>
           <select id="section-select" className="sectionSelect" value={section}
-            onChange={(e) => { setSection(e.target.value); setShown(PAGE * 2); }}>
+            onChange={(e) => {
+              setSection(e.target.value); setShown(PAGE * 2);
+              const i = records.findIndex((r) => r.section_key === e.target.value);
+              if (i >= 0) goTo(i, 1);
+            }}>
             <option value="all">All sections ({records.length.toLocaleString()})</option>
             {sections.map(([key, n]) => (
               <option key={key} value={key}>{sectionLabel(key)} ({n})</option>
@@ -358,12 +500,79 @@ export default function ReaderApp({
         </aside>
       </div>
 
+
+      {contentsOpen && (
+        <div className="drawerBackdrop" onClick={() => setContentsOpen(false)}>
+          <div className="contentsDrawer" role="dialog" aria-modal="true"
+            aria-label={`${activeBook.titleEn} contents`}
+            onClick={(e) => e.stopPropagation()}>
+            <div className="drawerHead">
+              <h2>Contents 目錄 — {activeBook.titleEn}</h2>
+              <button type="button" className="toolBtn" onClick={() => setContentsOpen(false)}
+                aria-label="Close contents">Close ×</button>
+            </div>
+            <label className="searchBox">
+              <span className="srOnly">Search contents</span>
+              <input value={contentsQuery} type="search" autoFocus
+                placeholder="Search titles… 搜尋標題"
+                onChange={(e) => setContentsQuery(e.target.value)} />
+            </label>
+            <div className="contentsList" ref={contentsRef}>
+              {grouped.map(({ key, entries }) => {
+                const visible = contentsNeedle
+                  ? entries.filter(({ r }) =>
+                      [subtitleOf(r), r.title_zh, r.title_ar, sectionLabel(key)]
+                        .filter(Boolean).join(" ").toLowerCase().includes(contentsNeedle))
+                  : entries;
+                if (contentsNeedle && visible.length === 0) return null;
+                const isOpen = Boolean(contentsNeedle) || expanded.has(key);
+                const hasCurrent = current?.section_key === key;
+                return (
+                  <div key={key} className="contentsSection">
+                    <button type="button" className={`contentsSectionHead ${hasCurrent ? "hasCurrent" : ""}`}
+                      aria-expanded={isOpen}
+                      onClick={() => setExpanded((prev) => {
+                        const n = new Set(prev);
+                        if (n.has(key)) n.delete(key); else n.add(key);
+                        return n;
+                      })}>
+                      <span>{isOpen ? "▾" : "▸"} {sectionLabel(key)}</span>
+                      <span className="meta">{entries.length}</span>
+                    </button>
+                    {isOpen && (
+                      <div className="contentsEntries">
+                        {visible.slice(0, 300).map(({ r, idx }) => (
+                          <button key={`${key}-${r.sequence_index}-${idx}`} type="button"
+                            className={`contentsEntry ${idx === entryIdx ? "current" : ""}`}
+                            aria-current={idx === entryIdx ? "true" : undefined}
+                            onClick={() => { goTo(idx, idx >= entryIdx ? 1 : -1); setMode("page"); setContentsOpen(false); }}>
+                            <span className="contentsSeq">#{r.sequence_index}</span>
+                            <span>{subtitleOf(r)}</span>
+                          </button>
+                        ))}
+                        {visible.length > 300 && (
+                          <p className="meta">Showing first 300 — search to narrow.</p>
+                        )}
+                      </div>
+                    )}
+                  </div>
+                );
+              })}
+            </div>
+          </div>
+        </div>
+      )}
+
       {active && (
         <div className="overlay" role="dialog" aria-modal="true"
           aria-label={`${activeBook.titleEn} presentation`}>
-          <article className="reader readerPresent">
+          <article className="reader readerPresent swipeArea"
+            {...swipeHandlers(
+              () => setActiveIdx((i) => (i === null ? i : Math.min(filtered.length - 1, i + 1))),
+              () => setActiveIdx((i) => (i === null ? i : Math.max(0, i - 1))),
+            )}>
             <div className="presentBar">
-              <p className="meta">{activeBook.titleEn} · {active.section_key} · #{active.sequence_index}</p>
+              <p className="meta">{activeBook.titleEn} · {sectionLabel(active.section_key)} · {(activeIdx ?? 0) + 1} / {filtered.length.toLocaleString()}</p>
               <div className="recordActions">
                 <button type="button" className="toolBtn" disabled={activeIdx === 0}
                   onClick={() => setActiveIdx((i) => (i === null ? i : Math.max(0, i - 1)))}
