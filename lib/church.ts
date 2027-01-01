@@ -1,7 +1,8 @@
 /**
  * Church details from the public Facebook Page facebook.com/coptichk,
- * viewed 1 Jan 2027. Service times were not publicly visible and remain
- * "to be confirmed" placeholders.
+ * viewed 1 Jan 2027. Service times and WhatsApp confirmed by the user
+ * 1 Jan 2027: Divine Liturgy Wed/Sat/Sun 10:00-12:00, church open all day,
+ * +852 5743 5749 is Fr Dawoud's WhatsApp.
  */
 
 export interface ServiceTime {
@@ -40,19 +41,19 @@ export const church = {
   about:
     "St. Mark and St. Thomas Coptic Orthodox Church – Hong Kong (聖馬可和聖多馬科普特正教教堂), served by Fr Dawoud Hanna in Kwun Tong, Kowloon. The church livestreams the Divine Liturgy and evening prayer. Details from the church's public Facebook page (facebook.com/coptichk), viewed 1 January 2027.",
   sourceNote:
-    "Church name, address and contact details from the public Facebook page facebook.com/coptichk, viewed 1 January 2027. Please confirm service times with the church.",
+    "Church name, address and contact details from the public Facebook page facebook.com/coptichk, viewed 1 January 2027. Service times confirmed by the church community.",
   officialAppNote:
     "YESU 耶穌 — Liturgies, Agpeya, Daily Reading and the services of the Church, for St. Mark & St. Thomas Coptic Orthodox Church – Hong Kong.",
   serviceTimes: [
     {
-      name: "Divine Liturgy",
-      time: "Time to be confirmed",
-      note: "Livestreamed by the church. Regular service times were not publicly listed — please check the Facebook page or contact Fr Dawoud.",
+      name: "Divine Liturgy 聖禮儀",
+      time: "Wednesday, Saturday & Sunday · 10:00 AM – 12:00 PM",
+      note: "星期三、星期六及星期日上午10時至中午12時。Livestreamed by the church.",
     },
     {
-      name: "Evening Prayer",
-      time: "Time to be confirmed",
-      note: "Livestreamed by the church. Please check the Facebook page for the latest schedule.",
+      name: "Church Open 教堂開放",
+      time: "Open all day",
+      note: "教堂全日開放，歡迎來祈禱。The church is open throughout the day for prayer.",
     },
   ] as ServiceTime[],
 };

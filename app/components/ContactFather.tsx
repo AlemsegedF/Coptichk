@@ -20,8 +20,7 @@ export default function ContactFather({ compact = false }: { compact?: boolean }
         <a className="btn btnOutline" href={`mailto:${church.email}`}>Email 電郵</a>
       </div>
       <p className="draftNote">
-        Number shown is the church phone from its public pages; please confirm it is
-        Fr Dawoud&apos;s WhatsApp number.
+        This is Fr Dawoud&apos;s WhatsApp number — tap to message him directly.
       </p>
     </article>
   );
