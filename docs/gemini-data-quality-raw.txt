@@ -1,0 +1,13 @@
+### Concise Risks
+
+1. **Liturgical Inaccuracy (High):** Agpeya First Hour (Prime) mapped to Vespers (Eleventh/Twelfth Hour) risks immediate rejection by users.
+2. **Missing Translation Pillars (Medium):** Absence of Chinese/Cantonese and incomplete multi-lingual sets (e.g., Unction has Portuguese: 195, Coptic Unicode: 278) will fail global diaspora expectations.
+3. **UI/UX & Typography (Medium):** Unfixed English punctuation combined with justified text formatting risks readability issues across the side-by-side view.
+
+---
+
+### Next Checks Before Public Launch
+
+1. **Agpeya Audit:** Verify and swap the First Hour (Prime) records with actual Matins/Prime texts; isolate Vespers to its correct sequence.
+2. **Side-by-Side Viewport Testing:** Test user-controlled language alignment and switching speeds across all 7,439 records, specifically checking the left/right navigation drawers (menus, calendar, search, components).
+3. **Text Normalization:** Run a batch punctuation check on English strings and verify CSS/rendering behavior for justified text to prevent unnatural spacing.

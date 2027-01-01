@@ -1,0 +1,11 @@
+node_modules/
+.next/
+out/
+.env*.local
+*.log
+.DS_Store
+# Source workbooks stay local unless church confirms public repo use
+data/source/*.xlsx
+# Combined dump not needed by app (per-book JSON is used)
+data/generated/books.json
+tsconfig.tsbuildinfo

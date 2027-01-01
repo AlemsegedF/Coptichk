@@ -1,0 +1,13 @@
+**Review:**
+
+*   **Hero:** "Coptic Reader for Hong Kong — Daily prayer, readings, hymns and church life in one calm place."
+    *   *Keep/Change:* **Change.** "Calm place" sounds too secular/mindfulness-focused. Suggest: "...in one reverent place" or "...for the faithful in Hong Kong."
+*   **Notice:** "MVP content notice: sample texts are original placeholders. Approved liturgical texts must be supplied by the church."
+    *   *Keep/Change:* **Keep.** Clear, protects copyright/liturgical accuracy, and manages expectations.
+*   **Empty state:** "Words are being prepared."
+    *   *Keep/Change:* **Change.** Too casual for liturgical software. Suggest: "Readings for this day are currently being prepared."
+*   **Church placeholder:** service times to confirm.
+    *   *Keep/Change:* **Keep.** Standard internal placeholder, but ensure it never goes to production publicly.
+
+**Risk/Irreverence Summary:** 
+Avoid wellness tropes ("calm place") when describing Orthodox prayer. Ensure placeholder text sounds dignified.

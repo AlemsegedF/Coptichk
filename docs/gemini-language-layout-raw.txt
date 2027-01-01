@@ -1,0 +1,46 @@
+### 1. Column Layout (Mobile vs. Desktop)
+
+*   **Mobile (Portrait ≤ 480px):** 
+    *   **Single-column stack.** Dual-language modes must stack vertically (Primary language on top, secondary below) rather than side-by-side to prevent horizontal squishing. 
+    *   **RTL handling:** When Arabic is active, mirror the alignment contextually while keeping UI chrome (back buttons, audio triggers) accessible via standard thumb zones.
+*   **Desktop / Tablet Landscape (≥ 768px):**
+    *   **Dual-Column Split View (50/50 or 60/40).** For dual-language modes (e.g., EN/AR, EN/中文), use a fixed two-column grid. 
+    *   **Scroll Sync:** Implement subtle, throttled scroll-linking between columns so users scanning parallel texts don't lose their place.
+    *   **Single-language/Chinese-only modes:** Constrain text width to a maximum of 65–75 characters per line to optimize readability, centering the container with generous whitespace on wide screens.
+
+---
+
+### 2. Chinese Typography & Line-Height
+
+*   **Fonts:** Use a robust system font stack targeting Hong Kong standards: `font-family: -apple-system, BlinkMacSystemFont, "PingFang HK", "Microsoft JhengHei", "Heiti TC", sans-serif;`. Avoid generic `sans-serif` which may default to Simplified Chinese (zh-Hans) glyph variants.
+*   **Line-Height:** Set `line-height: 1.7` to 1.8. Chinese characters are dense blocks; extra vertical breathing room prevents visual fatigue, especially when interlined with Jyutping.
+*   **Font Size:** Base text at `1rem` to `1.125rem` (16px–18px) for comfortable reading on high-DPI mobile screens.
+
+---
+
+### 3. Jyutping Placement & Formatting
+
+*   **Format:** Ruby annotation (`<ruby>` / `<rt>`) is ideal for desktop and modern mobile browsers, placing Jyutping directly *above* the corresponding Traditional Chinese character.
+*   **Fallback (if Ruby support/wrapping is problematic):** Use a stacked inline layout where the Jyutping sits directly above the character in a smaller, muted font-weight (`0.75rem`, color: `#666` / `#888`).
+*   **Spacing:** Ensure adequate line-height (`line-height: 2.2` minimum when ruby text is active) so the Jyutping of the current line does not collide with the Chinese characters of the line above.
+
+---
+
+### 4. Data Schema Compliance
+
+Ensure your database/JSON schema cleanly separates Written Chinese from Spoken Cantonese data structures to support future church inputs:
+
+```json
+{
+  "id": "entry_001",
+  "title_en": "[Placeholder]",
+  "text_en": "[Placeholder]",
+  "title_ar": "[Placeholder]",
+  "text_ar": "[Placeholder]",
+  "title_zh": "[Placeholder - Traditional Chinese]",
+  "text_zh": "[Placeholder - Traditional Chinese]",
+  "title_yue": "[Placeholder - Spoken Cantonese Jyutping]",
+  "text_yue": "[Placeholder - Spoken Cantonese Jyutping]",
+  "audio_ref_yue": "audio/cantonese/placeholder_001.mp3"
+}
+```

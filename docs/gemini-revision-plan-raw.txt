@@ -1,0 +1,38 @@
+### Concise Revision Plan
+1. **Ingestion & Normalization Pipeline:** Write a deterministic Python script to parse the 10 Excel workbooks into a single standardized JSON/NDJSON schema using the variant-specific mapping rules below.
+2. **Database & Storage:** Seed normalized data into a lightweight relational or document store (e.g., PostgreSQL/Supabase or static JSON assets deployed with Next.js depending on scale; static JSON + Vercel edge is viable for 10 books).
+3. **Core Reader UI (Next.js):** Build a responsive dual-pane reader supporting English (LTR) and Arabic (RTL), dynamic font sizing, and a Presentation Mode (high-contrast, oversized typography).
+4. **App Shell & Extras:** Implement Tailwind-based Dark Mode, full-text search, static Church Info pages, and placeholder stubs for Today/Katameros and Coptic text columns.
+
+---
+
+### Data-Model Checks (`normalized_record`)
+Ensure every record strictly adheres to this schema, defaulting unprovided languages to `null`:
+* `book_slug` (string, kebab-case: e.g., `agpeya`, `liturgy`)
+* `section_key` (string, grouping identifier: e.g., `hour_1`, `anaphora`)
+* `sequence_index` (integer, ordering within section)
+* `role` (string: e.g., `title`, `prayer`, `response`, `rubric`)
+* `title_en` (string | null)
+* `text_en` (string | null)
+* `title_ar` (string | null)
+* `text_ar` (string | null)
+* `title_cop` (string | null)
+* `text_cop` (string | null)
+* `audio_ref` (string | null)
+
+---
+
+### Importer Edge Cases & Variant Mappings
+* **Variant 1 (Standard Dual-Column):** Paired `Title/Prayer` + `Title.1/Prayer.1` $\rightarrow$ Map to `(title_en, text_en)` and `(title_ar, text_ar)`.
+* **Variant 2 (Header Label Variants):** Columns labeled `Prayer/Unnamed:1` or `Prayer/Arabic` $\rightarrow$ Explicitly inspect column header strings and content character sets (Arabic Unicode ranges) to assign correct language slots.
+* **Variant 3 (Synaxarium):** Headers `Index / Day / Month / English / العربية` $\rightarrow$ Map `Index`/`Day`/`Month` into `section_key` metadata; map `English` and `العربية` to `text_en` and `text_ar`. Trim all whitespace from imported headers programmatically.
+* **Variant 4 (Unction):** Schema `ID / Type / Language / Prayer / time_stamp` $\rightarrow$ Pivot rows based on the `Language` column value (`en`/`ar`) into the unified horizontal bilingual record format.
+* **General Clean-up:** Strip extraneous Excel formatting artifacts (non-breaking spaces, orphaned carriage returns, literal `NULL` strings).
+
+---
+
+### What Must Not Be Invented
+* **Liturgical Content:** Do not generate, translate, harmonize, or fill in missing prayers, rubrics, or responses. If a cell is blank in the source workbook, output `null`.
+* **Coptic Text/Font Data:** Do not attempt to transliterate English/Arabic into Coptic script or invent Coptic font mappings where the source data lacks a Coptic column. Leave `*_cop` fields strictly null.
+* **Katameros/Daily Readings:** Do not implement real daily scriptural logic; maintain the placeholder UI stub explicitly as requested until official source data is provided.
+* **Doctrinal Interpretations:** Do not alter liturgical sequencing, titles, or numbering to "fix" historical variations between workbook structures. Preserve the exact source ordering via `sequence_index`.

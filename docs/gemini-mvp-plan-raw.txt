@@ -1,0 +1,107 @@
+Here is a practical, execution-focused MVP plan tailored for `AlemsegedF/Coptichk` to deploy on Vercel using Next.js (App Router) and TypeScript.
+
+---
+
+### 1. Information Architecture & Language Structure
+
+#### **App Structure (Tab/Drawer Navigation)**
+*   **Home (Dashboard):** Today’s Coptic date, primary feast/fast indicator, quick-access "Daily Reading & Prayer" card, and upcoming church service announcement banner.
+*   **Daily Readings / Agpeya:** Structured by canonical hours (1st through 12th hours, Veil) and Daily Lectionary (Psalm & Gospel for current Coptic date).
+*   **Prayers Library:** Categorized directory (Morning/Evening prayers, Liturgical responses, Intercessions/Absolutions).
+*   **Hymns & Psalms:** Categorized by season (St. Basil/St. Gregory tunes, 
+*   **Coptic Calendar & Feasts:** Monthly view highlighting major/minor feasts, fasts (e.g., Nativity, Great Lent), and saints commemorated.
+*   **Church Info & Services:** Mass timings, location, clergy contacts, and a link to livestream/social channels.
+*   **Global Search:** Instant client-side search across prayers, hymns, and calendar events.
+
+#### **Tri-Language Structure (`en` | `ar` | `cop-Latn`)**
+*   **Implementation:** Use `next-intl` or a lightweight JSON dictionary approach with URL routing (e.g., `/en/prayers`, `/ar/prayers`).
+*   **Display Modes:** 
+    *   *Single Language:* Full screen view in English, Arabic, or Coptic Transliteration.
+    *   *Parallel View:* Two-column toggle (e.g., English on left, Coptic Transliteration on right) for responsive screens.
+*   **Directionality:** Automatically handle RTL for Arabic (`dir="rtl"`) and LTR for English and Coptic Transliteration (`dir="ltr"`).
+
+---
+
+### 2. Original Placeholder Copy (Non-Copyrighted)
+
+*To comply with copyright, all liturgical texts must be supplied separately by the church under appropriate licenses. Use these original UI placeholders:*
+
+*   **Hero Section (Home Screen):**
+    *   *English:* "Welcome to the Coptic Orthodox Community in Hong Kong. Access daily prayers, readings, and parish updates in one place."
+    *   *Arabic:* "مرحباً بكم/بكن في كنيسة الأقباط الأرثوذكس في هونج كونج. تابعوا الصلوات اليومية، القراءات، وأخبار الخدمة."
+    *   *Transliteration:* "Welkom e-Pekklesia en-Roxodoksos en-Coptic fi Hong Kong. Ounoh em-pi-ehoou."
+*   **Daily Reading Card:**
+    *   *Title:* "Today's Spiritual Nourishment"
+    *   *Subtitle:* "Select a service hour or daily lectionary reading to begin."
+    *   *Button:* "Open Readings"
+*   **Empty-State Text (Search / Missing Content):**
+    *   *Title:* "Words are being prepared."
+    *   *Body:* "This section is awaiting review by the editorial team. Please check back soon or switch languages."
+
+---
+
+### 3. Accessibility & Mobile-First Design (Navy / Gold / Cream)
+
+#### **Color Palette (Tailwind CSS Config)**
+*   **Cream (Backgrounds):** `#FBF9F4` (Primary background to reduce glare and mimic old manuscript paper).
+*   **Navy (Primary/Text):** `#0B2545` (High-contrast text, headers, navigation bars).
+*   **Gold (Accents):** `#D4AF37` (Active states, feast indicators, liturgical accents, borders).
+*   *Note:* Ensure text on cream is `#0B2545` and text on navy elements is `#FBF9F4` to easily pass WCAG AA contrast standards.
+
+#### **Mobile-First & Accessibility Checklist**
+*   **Typography:** Set base font size to `16px` minimum. Provide a quick-toggle font-size adjuster (`A-` / `A+`) in the header for elderly parishioners. Use a clean sans-serif for UI and a readable serif for reading blocks.
+*   **Touch Targets:** Minimum tap target size of `48x48px` for all buttons and navigation links.
+*   **Dark Mode Support:** Provide a high-contrast "Midnight Navy" mode alongside the default Cream/Navy mode.
+*   **Screen Readers:** Ensure all icons have `aria-label` attributes and structural HTML5 landmarks (`<nav>`, `<main>`, `<aside>`) are implemented correctly.
+
+---
+
+### 4. Content Data Model (TypeScript Interfaces)
+
+Store content locally as JSON files or via a headless CMS (like Strapi/Supabase) matching these TypeScript interfaces:
+
+```typescript
+type SupportedLanguage = 'en' | 'ar' | 'cop-Latn';
+
+export interface LocalizedString {
+  en: string;
+  ar: string;
+  copLatn: string;
+}
+
+export interface ReadingItem {
+  id: string;
+  season: 'general' | 'lent' | 'kiahk' | 'fifty-days';
+  category: 'agpeya-hour1' | 'agpeya-hour3' | 'lectionary-gospel' | 'lectionary-psalm';
+  title: LocalizedString;
+  content: LocalizedString[]; // Array of verses or paragraphs
+}
+
+export interface PrayerItem {
+  id: string;
+  category: 'morning' | 'evening' | 'liturgical' | 'intercession';
+  title: LocalizedString;
+  sections: {
+    heading?: LocalizedString;
+    text: LocalizedString;
+  }[];
+}
+
+export interface HymnItem {
+  id: string;
+  season: string;
+  tune: string; // e.g., "Annual", "Hwat"
+  title: LocalizedString;
+  lyrics: LocalizedString[];
+  audioUrl?: string; // Optional link to chant recording
+}
+
+export interface FeastItem {
+  id: string;
+  copticDate: string; // e.g., "1 Tut"
+  gregorianDate: string; // e.g., "September 11"
+  name: LocalizedString;
+  type: 'major' | 'minor' | 'fast';
+  description: LocalizedString;
+}
+```
