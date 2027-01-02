@@ -58,6 +58,11 @@ export default function ReaderApp({
   const [contentsQuery, setContentsQuery] = useState("");
   const [expanded, setExpanded] = useState<Set<string>>(new Set());
   const [showSwipeHint, setShowSwipeHint] = useState(false);
+  const [controlsVisible, setControlsVisible] = useState(true);
+  const [sheet, setSheet] = useState<null | "languages" | "settings">(null);
+  const [presentControls, setPresentControls] = useState(true);
+  const hideTimerRef = useRef<number | undefined>(undefined);
+  const presentTimerRef = useRef<number | undefined>(undefined);
   const lastRecentRef = useRef<string>("");
   const touchRef = useRef<{ x: number; y: number; t: number } | null>(null);
   const contentsRef = useRef<HTMLDivElement | null>(null);
@@ -120,13 +125,68 @@ export default function ReaderApp({
   }, [records, remember]);
   const dismissSwipeHint = useCallback(() => {
     setShowSwipeHint(false);
-    try { window.localStorage.setItem("yesu.swipeHint.v1", "seen"); } catch { /* private mode */ }
+    try {
+      window.localStorage.setItem("yesu.swipeHint.v1", "seen");
+      window.localStorage.setItem("yesu.immersiveHint.v1", "seen");
+    } catch { /* private mode */ }
   }, []);
   const goNext = useCallback(() => { dismissSwipeHint(); goTo(entryIdx + 1, 1); }, [goTo, entryIdx, dismissSwipeHint]);
   const goPrev = useCallback(() => { dismissSwipeHint(); goTo(entryIdx - 1, -1); }, [goTo, entryIdx, dismissSwipeHint]);
 
-  /** Swipe left = next reading, swipe right = previous. Vertical scroll untouched. */
-  const swipeHandlers = (onNext: () => void, onPrev: () => void) => ({
+  /** Immersive controls: reveal, then auto-retract so the text owns the screen. */
+  const anySheetOpen = contentsOpen || menuOpen || sheet !== null;
+  const scheduleHide = useCallback(() => {
+    window.clearTimeout(hideTimerRef.current);
+    hideTimerRef.current = window.setTimeout(() => setControlsVisible(false), 3400);
+  }, []);
+  const showControls = useCallback(() => {
+    setControlsVisible(true);
+    scheduleHide();
+  }, [scheduleHide]);
+  const toggleControls = useCallback(() => {
+    setControlsVisible((v) => {
+      if (!v) scheduleHide();
+      else window.clearTimeout(hideTimerRef.current);
+      return !v;
+    });
+  }, [scheduleHide]);
+
+  // Start visible so the reader is discoverable, then retract.
+  useEffect(() => { scheduleHide(); return () => window.clearTimeout(hideTimerRef.current); }, [scheduleHide]);
+  // Never auto-hide while a dropdown sheet / drawer / menu is open.
+  useEffect(() => {
+    if (anySheetOpen) { setControlsVisible(true); window.clearTimeout(hideTimerRef.current); }
+    else if (controlsVisible) scheduleHide();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [anySheetOpen]);
+  // Retract the app shell (top bar, bottom nav, footer) with the controls.
+  useEffect(() => {
+    document.body.classList.add("yesuReader");
+    document.body.classList.toggle("yesuControlsHidden", !controlsVisible);
+    return () => document.body.classList.remove("yesuReader", "yesuControlsHidden");
+  }, [controlsVisible]);
+
+  const showPresentControls = useCallback(() => {
+    setPresentControls(true);
+    window.clearTimeout(presentTimerRef.current);
+    presentTimerRef.current = window.setTimeout(() => setPresentControls(false), 3400);
+  }, []);
+  useEffect(() => {
+    if (activeIdx !== null) showPresentControls();
+    return () => window.clearTimeout(presentTimerRef.current);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [activeIdx === null]);
+
+  /**
+   * Gesture map (immersive reader):
+   *  swipe left / right      -> next / previous reading (page mode)
+   *  tap centre of the text  -> show / hide controls
+   *  swipe down from top edge, swipe up from bottom edge -> show controls
+   * Edge zones + centre tap mean vertical scrolling of long entries is untouched.
+   */
+  const gestureHandlers = (opts: {
+    onNext?: () => void; onPrev?: () => void; onToggle: () => void; onReveal: () => void;
+  }) => ({
     onTouchStart: (e: React.TouchEvent) => {
       const t = e.touches[0];
       touchRef.current = { x: t.clientX, y: t.clientY, t: Date.now() };
@@ -138,10 +198,30 @@ export default function ReaderApp({
       const t = e.changedTouches[0];
       const dx = t.clientX - start.x;
       const dy = t.clientY - start.y;
-      if (Date.now() - start.t > 900) return;
-      if (Math.abs(dx) < 48 || Math.abs(dx) < Math.abs(dy) * 1.4) return;
-      if (dx < 0) onNext(); else onPrev();
+      const dt = Date.now() - start.t;
+      const target = e.target as HTMLElement;
+      const interactive = target.closest("button, a, input, select, textarea, label");
+      // Edge reveals first: they are deliberate, short, vertical.
+      if (start.y <= 36 && dy >= 48 && Math.abs(dy) > Math.abs(dx)) { opts.onReveal(); return; }
+      if (start.y >= window.innerHeight - 36 && dy <= -48 && Math.abs(dy) > Math.abs(dx)) { opts.onReveal(); return; }
+      // Horizontal page turn.
+      if (dt <= 900 && Math.abs(dx) >= 48 && Math.abs(dx) >= Math.abs(dy) * 1.4) {
+        if (dx < 0) opts.onNext?.(); else opts.onPrev?.();
+        return;
+      }
+      // Centre tap toggles controls (never on a button/link/input).
+      if (!interactive && dt <= 300 && Math.abs(dx) < 12 && Math.abs(dy) < 12) {
+        const cx = start.x / window.innerWidth;
+        const cy = start.y / window.innerHeight;
+        if (cx > 0.18 && cx < 0.82 && cy > 0.12 && cy < 0.88) opts.onToggle();
+      }
     },
+  });
+  const readerGestures = gestureHandlers({
+    onNext: mode === "page" ? goNext : undefined,
+    onPrev: mode === "page" ? goPrev : undefined,
+    onToggle: toggleControls,
+    onReveal: showControls,
   });
 
   const openContents = () => {
@@ -165,7 +245,7 @@ export default function ReaderApp({
       setSecondary(prefs.secondaryLang as LangKey | "none");
     }
     setSaved(loadBookmarks());
-    try { setShowSwipeHint(!window.localStorage.getItem("yesu.swipeHint.v1")); } catch { setShowSwipeHint(true); }
+    try { setShowSwipeHint(!window.localStorage.getItem("yesu.immersiveHint.v1")); } catch { setShowSwipeHint(true); }
     const params = new URLSearchParams(window.location.search);
     const wantedSection = params.get("section");
     const hash = decodeURIComponent(window.location.hash.replace(/^#/, ""));
@@ -207,9 +287,14 @@ export default function ReaderApp({
       if (tag === "INPUT" || tag === "SELECT" || tag === "TEXTAREA") return;
       if (e.key === "Escape") {
         if (contentsOpen) setContentsOpen(false);
+        else if (sheet) setSheet(null);
+        else if (menuOpen) setMenuOpen(false);
         else if (activeIdx !== null) setActiveIdx(null);
+        else if (controlsVisible) setControlsVisible(false);
+        else showControls();
         return;
       }
+      if ((e.key === "h" || e.key === "H") && activeIdx === null && !contentsOpen) { toggleControls(); return; }
       if (contentsOpen) return;
       if (activeIdx !== null) {
         if (e.key === "ArrowRight") setActiveIdx((i) => (i === null ? i : Math.min(filtered.length - 1, i + 1)));
@@ -221,7 +306,7 @@ export default function ReaderApp({
     };
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
-  }, [activeIdx, filtered.length, mode, contentsOpen, goNext, goPrev]);
+  }, [activeIdx, filtered.length, mode, contentsOpen, goNext, goPrev, sheet, menuOpen, controlsVisible, showControls, toggleControls]);
 
   const pickLangs = (p: LangKey, s: LangKey | "none") => {
     setPrimary(p); setSecondary(s);
@@ -291,7 +376,8 @@ export default function ReaderApp({
   const contentsNeedle = contentsQuery.trim().toLowerCase();
 
   return (
-    <main className={present ? "present" : ""} style={{ fontSize: `${fontScale}rem` }}>
+    <main className={`immersiveReader ${present ? "present" : ""} ${controlsVisible ? "controlsShown" : "controlsHidden"}`}
+      style={{ fontSize: `${fontScale}rem` }} {...readerGestures}>
       <div className="progressBar" role="progressbar" aria-label="Reading progress"
         aria-valuemin={0} aria-valuemax={100}
         aria-valuenow={Math.round((mode === "page" && records.length > 1
@@ -300,51 +386,154 @@ export default function ReaderApp({
           ? entryIdx / (records.length - 1) : progress) * 100}%` }} />
       </div>
 
-      <div className="readerToolbar" aria-label="Reader toolbar">
-        <button type="button" className="toolBtn menuToggle" title="Book menu — languages, search, all books" aria-expanded={menuOpen}
-          onClick={() => setMenuOpen(!menuOpen)}>☰ Menu</button>
+      <div className="readerToolbar" aria-label="Reader toolbar" aria-hidden={!controlsVisible}>
+        <button type="button" className="toolBtn menuToggle" title="Book menu — search, calendar, all books" aria-expanded={menuOpen}
+          tabIndex={controlsVisible ? 0 : -1}
+          onClick={() => { setSheet(null); setMenuOpen(!menuOpen); }}>☰</button>
         <button type="button" className="toolBtn contentsToggle" title="Contents — section titles and sub-titles" aria-haspopup="dialog"
-          aria-expanded={contentsOpen} onClick={openContents}>☰ Contents 目錄</button>
-        <div className="toolbarGroup" role="group" aria-label="Reading mode">
-          <button type="button" className="toolBtn" aria-pressed={mode === "page"}
-            title="One reading at a time — swipe left / right" onClick={() => setMode("page")}>⇄ Swipe</button>
-          <button type="button" className="toolBtn" aria-pressed={mode === "scroll"}
-            title="Continuous scrolling list" onClick={() => setMode("scroll")}>↕ Scroll</button>
-        </div>
+          aria-expanded={contentsOpen} tabIndex={controlsVisible ? 0 : -1}
+          onClick={openContents}>☰ Contents 目錄</button>
         <span className="toolbarTitle">
           {activeBook.titleEn} <span lang="zh-Hant">{activeBook.titleZh}</span>
         </span>
-        <label className="toolbarLang">
-          <span className="srOnly">Reading languages</span>
-          <select aria-label="Reading languages 語言" title="Reading languages 語言"
-            value={`${primary}+${secondary}`}
-            onChange={(e) => {
-              const [a, b] = e.target.value.split("+");
-              pickLangs(a as LangKey, b as LangKey | "none");
-            }}>
-            <option value="en+ar">EN + عربي</option>
-            {available.some((l) => l.key === "zh") && <option value="en+zh">EN + 中文</option>}
-            {available.some((l) => l.key === "zh") && <option value="ar+zh">عربي + 中文</option>}
-            {available.some((l) => l.key === "yue") && <option value="zh+yue">中文 + 廣東話</option>}
-            {available.some((l) => l.key === "cop") && <option value="en+cop">EN + Ⲁⲗⲫⲁ</option>}
-            <option value="en+none">English only</option>
-            <option value="ar+none">عربي فقط</option>
-            {available.some((l) => l.key === "zh") && <option value="zh+none">中文</option>}
-          </select>
-        </label>
-        <div className="toolbarGroup" role="group" aria-label="Text size">
-          <button type="button" className="toolBtn" onClick={() => changeFont(-0.1)} aria-label="Decrease text size">A−</button>
-          <button type="button" className="toolBtn" onClick={() => changeFont(0.1)} aria-label="Increase text size">A+</button>
-        </div>
-        <button type="button" className="toolBtn" aria-pressed={dark}
-          onClick={() => { const n = dark ? "navy" : "dark"; applyTheme(n); setDark(!dark); }}>
-          {dark ? "☀ Light" : "☾ Dark"}
+        <button type="button" className="toolBtn" title="Languages 語言" aria-haspopup="dialog"
+          aria-expanded={sheet === "languages"} tabIndex={controlsVisible ? 0 : -1}
+          onClick={() => { setMenuOpen(false); setSheet(sheet === "languages" ? null : "languages"); }}>
+          語言 {primary.toUpperCase()}{secondary !== "none" ? `+${secondary.toUpperCase()}` : ""} ▾
         </button>
-        <button type="button" className="toolBtn" title="Large text for church presentation" aria-pressed={present} onClick={() => setPresent(!present)}>
-          {present ? "Exit present" : "⛶ Present"}
+        {current && (
+          <button type="button" className="toolBtn" aria-pressed={isSaved(current)}
+            aria-label={isSaved(current) ? "Remove bookmark" : "Bookmark this reading"}
+            tabIndex={controlsVisible ? 0 : -1} onClick={() => onBookmark(current)}>
+            {isSaved(current) ? "★" : "☆"}
+          </button>
+        )}
+        <button type="button" className="toolBtn" title="Reading settings 設定" aria-haspopup="dialog"
+          aria-expanded={sheet === "settings"} tabIndex={controlsVisible ? 0 : -1}
+          onClick={() => { setMenuOpen(false); setSheet(sheet === "settings" ? null : "settings"); }}>
+          ⚙ Settings ▾
         </button>
-        <Link className="toolBtn" href="/bookmarks">★ Saved</Link>
+        <button type="button" className="toolBtn hideControlsBtn" title="Hide controls — tap the centre of the text to bring them back"
+          tabIndex={controlsVisible ? 0 : -1}
+          onClick={() => { setSheet(null); setMenuOpen(false); setControlsVisible(false); }}>
+          ⤒ Hide
+        </button>
       </div>
+
+      {sheet === "languages" && (
+        <div className="sheetBackdrop" onClick={() => setSheet(null)}>
+          <div className="readerSheet" role="dialog" aria-modal="true" aria-label="Reading languages 語言"
+            onClick={(e) => e.stopPropagation()}>
+            <div className="drawerHead">
+              <h2>Languages 語言</h2>
+              <button type="button" className="toolBtn" onClick={() => setSheet(null)} aria-label="Close languages">Close ×</button>
+            </div>
+            <div className="langPair" role="group" aria-label="Language pair">
+              <label>First
+                <select aria-label="First language" value={primary}
+                  onChange={(e) => pickLangs(e.target.value as LangKey, secondary)}>
+                  {available.map((l) => <option key={l.key} value={l.key}>{l.label}</option>)}
+                </select>
+              </label>
+              <label>Second
+                <select aria-label="Second language" value={secondary}
+                  onChange={(e) => pickLangs(primary, e.target.value as LangKey | "none")}>
+                  <option value="none">— none —</option>
+                  {available.filter((l) => l.key !== primary).map((l) => (
+                    <option key={l.key} value={l.key}>{l.label}</option>
+                  ))}
+                </select>
+              </label>
+            </div>
+            <div className="langQuick" role="group" aria-label="Quick language pairs">
+              <button type="button" onClick={() => pickLangs("en", "ar")}>EN + عربي</button>
+              {available.some((l) => l.key === "zh") && (
+                <button type="button" onClick={() => pickLangs("en", "zh")}>EN + 中文</button>
+              )}
+              {available.some((l) => l.key === "zh") && (
+                <button type="button" onClick={() => pickLangs("ar", "zh")}>عربي + 中文</button>
+              )}
+              {available.some((l) => l.key === "yue") && (
+                <button type="button" onClick={() => pickLangs("zh", "yue")}>中文 + 廣東話</button>
+              )}
+              {available.some((l) => l.key === "cop") && (
+                <button type="button" onClick={() => pickLangs("en", "cop")}>EN + Ⲁⲗⲫⲁ</button>
+              )}
+              <button type="button" onClick={() => pickLangs("en", "none")}>English only</button>
+              <button type="button" onClick={() => pickLangs("ar", "none")}>عربي فقط</button>
+              {available.some((l) => l.key === "zh") && (
+                <button type="button" onClick={() => pickLangs("zh", "none")}>中文</button>
+              )}
+            </div>
+            {(langs.includes("zh") || langs.includes("yue")) && (
+              <p className="draftNote" role="note">{translationNote}</p>
+            )}
+          </div>
+        </div>
+      )}
+
+      {sheet === "settings" && (
+        <div className="sheetBackdrop" onClick={() => setSheet(null)}>
+          <div className="readerSheet" role="dialog" aria-modal="true" aria-label="Reading settings 設定"
+            onClick={(e) => e.stopPropagation()}>
+            <div className="drawerHead">
+              <h2>Reading settings 設定</h2>
+              <button type="button" className="toolBtn" onClick={() => setSheet(null)} aria-label="Close settings">Close ×</button>
+            </div>
+            <div className="settingsRows">
+              <div className="settingsRow">
+                <span>Text size 字體大小</span>
+                <div className="toolbarGroup" role="group" aria-label="Text size">
+                  <button type="button" className="toolBtn" onClick={() => changeFont(-0.1)} aria-label="Decrease text size">A−</button>
+                  <span className="settingsValue">{Math.round(fontScale * 100)}%</span>
+                  <button type="button" className="toolBtn" onClick={() => changeFont(0.1)} aria-label="Increase text size">A+</button>
+                </div>
+              </div>
+              <div className="settingsRow">
+                <span>Reading mode 閱讀模式</span>
+                <div className="toolbarGroup" role="group" aria-label="Reading mode">
+                  <button type="button" className="toolBtn" aria-pressed={mode === "page"}
+                    title="One reading at a time — swipe left / right" onClick={() => setMode("page")}>⇄ Swipe</button>
+                  <button type="button" className="toolBtn" aria-pressed={mode === "scroll"}
+                    title="Continuous scrolling list" onClick={() => setMode("scroll")}>↕ Scroll</button>
+                </div>
+              </div>
+              <div className="settingsRow">
+                <span>Theme 主題</span>
+                <button type="button" className="toolBtn" aria-pressed={dark}
+                  onClick={() => { const n = dark ? "navy" : "dark"; applyTheme(n); setDark(!dark); }}>
+                  {dark ? "☀ Light" : "☾ Dark"}
+                </button>
+              </div>
+              <div className="settingsRow">
+                <span>Presentation 投影</span>
+                <button type="button" className="toolBtn" title="Large text for church presentation" aria-pressed={present}
+                  onClick={() => { setPresent(!present); setSheet(null); }}>
+                  {present ? "Exit present" : "⛶ Present"}
+                </button>
+              </div>
+              <div className="settingsRow">
+                <span>Saved readings 收藏</span>
+                <Link className="toolBtn" href="/bookmarks">★ Saved</Link>
+              </div>
+              <p className="draftNote">
+                Gestures: swipe ← → to turn pages · tap the centre of the text to show/hide
+                controls · swipe down from the top edge or up from the bottom edge to show them.
+                左右滑動翻頁 · 輕觸文字中央顯示／隱藏按鈕 · 由頂部向下滑或底部向上滑顯示按鈕。
+              </p>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {!controlsVisible && (
+        <>
+          <button type="button" className="edgeHandle edgeHandleTop" onClick={showControls}
+            aria-label="Show reading controls 顯示按鈕"><span aria-hidden="true" /></button>
+          <button type="button" className="edgeHandle edgeHandleBottom" onClick={showControls}
+            aria-label="Show reading controls 顯示按鈕"><span aria-hidden="true" /></button>
+        </>
+      )}
 
       <div className="readerLayout">
         <aside className={`sideMenu leftMenu ${menuOpen ? "open" : ""}`} aria-label="Book menu">
@@ -422,7 +611,7 @@ export default function ReaderApp({
           {usingSamples && <p className="notice" role="note">This book is being prepared with the church and will appear here soon. 此書正準備中，即將推出。</p>}
           {mode === "page" && current && (
             <>
-              <div className="swipeArea" {...swipeHandlers(goNext, goPrev)}>
+              <div className="swipeArea">
                 <article key={entryIdx} id={anchorId(current)}
                   className={`card record pageRecord ${direction === 1 ? "slideNext" : "slidePrev"}`}>
                   <div className="recordHead">
@@ -448,14 +637,14 @@ export default function ReaderApp({
                     </p>
                   )}
                   {parallel(current)}
-                  {showSwipeHint ? (
-                    <p className="swipeHint swipeHintAnimated">
-                      <span aria-hidden="true">←</span> Swipe to turn the page
-                      <span aria-hidden="true">→</span> · 左右滑動翻頁
-                      <button type="button" className="hintDismiss" onClick={dismissSwipeHint}>Got it</button>
-                    </p>
-                  ) : (
-                    <p className="swipeHint" aria-hidden="true">← swipe → · 左右滑動翻頁</p>
+                  {showSwipeHint && (
+                    <div className="gestureHint" role="note">
+                      <p><strong>Reading gestures 閱讀手勢</strong></p>
+                      <p>← Swipe → to turn pages · 左右滑動翻頁</p>
+                      <p>Tap the centre of the text to show / hide buttons · 輕觸文字中央顯示／隱藏按鈕</p>
+                      <p>Swipe down from the top edge, or up from the bottom edge, to show buttons · 由頂部向下滑／底部向上滑顯示按鈕</p>
+                      <button type="button" className="hintDismiss" onClick={dismissSwipeHint}>Got it 知道了</button>
+                    </div>
                   )}
                   {entryIdx >= records.length - 1 && (
                     <div className="endOfBook">
@@ -471,15 +660,15 @@ export default function ReaderApp({
                   )}
                 </article>
               </div>
-              <nav className="pageNav" aria-label="Reading navigation">
-                <button type="button" className="pageNavBtn" disabled={entryIdx === 0}
+              <nav className="pageNav" aria-label="Reading navigation" aria-hidden={!controlsVisible}>
+                <button type="button" className="pageNavBtn" disabled={entryIdx === 0} tabIndex={controlsVisible ? 0 : -1}
                   onClick={goPrev} aria-label="Previous reading">← Prev</button>
-                <button type="button" className="pageNavPos" onClick={openContents}
+                <button type="button" className="pageNavPos" tabIndex={controlsVisible ? 0 : -1} onClick={openContents}
                   aria-label="Open contents">
                   {sectionLabel(current.section_key)}<br />
                   <span>{entryIdx + 1} / {records.length.toLocaleString()}</span>
                 </button>
-                <button type="button" className="pageNavBtn" disabled={entryIdx >= records.length - 1}
+                <button type="button" className="pageNavBtn" disabled={entryIdx >= records.length - 1} tabIndex={controlsVisible ? 0 : -1}
                   onClick={goNext} aria-label="Next reading">Next →</button>
               </nav>
             </>
@@ -635,12 +824,14 @@ export default function ReaderApp({
       {active && (
         <div className="overlay" role="dialog" aria-modal="true"
           aria-label={`${activeBook.titleEn} presentation`}>
-          <article className="reader readerPresent swipeArea"
-            {...swipeHandlers(
-              () => setActiveIdx((i) => (i === null ? i : Math.min(filtered.length - 1, i + 1))),
-              () => setActiveIdx((i) => (i === null ? i : Math.max(0, i - 1))),
-            )}>
-            <div className="presentBar">
+          <article className={`reader readerPresent swipeArea ${presentControls ? "controlsShown" : "controlsHidden"}`}
+            {...gestureHandlers({
+              onNext: () => setActiveIdx((i) => (i === null ? i : Math.min(filtered.length - 1, i + 1))),
+              onPrev: () => setActiveIdx((i) => (i === null ? i : Math.max(0, i - 1))),
+              onToggle: () => (presentControls ? setPresentControls(false) : showPresentControls()),
+              onReveal: showPresentControls,
+            })}>
+            <div className="presentBar" aria-hidden={!presentControls}>
               <p className="meta">{activeBook.titleEn} · {sectionLabel(active.section_key)} · {(activeIdx ?? 0) + 1} / {filtered.length.toLocaleString()}</p>
               <div className="recordActions">
                 <button type="button" className="toolBtn" disabled={activeIdx === 0}
@@ -657,6 +848,10 @@ export default function ReaderApp({
               </div>
             </div>
             {parallel(active, true)}
+            {!presentControls && (
+              <button type="button" className="edgeHandle edgeHandleBottom presentHandle" onClick={showPresentControls}
+                aria-label="Show presentation controls 顯示按鈕"><span aria-hidden="true" /></button>
+            )}
           </article>
         </div>
       )}

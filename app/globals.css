@@ -640,3 +640,162 @@ body { font-size: 17px; line-height: 1.6; }
   .liveDot, .skeletonLine, .swipeHintAnimated { animation: none; }
   .card:hover, .btn:hover, .toolBtn:hover { transform: none; }
 }
+
+/* ===== Immersive reader (2 Jan 2027): text owns the screen, controls retract ===== */
+/* App shell becomes an overlay on book pages so hiding it never moves the text. */
+body.yesuReader { padding-bottom: 0; }
+body.yesuReader .siteFooter { display: none; }
+body.yesuReader .topbar {
+  position: fixed; top: 0; left: 0; right: 0; z-index: 58;
+  padding-top: calc(.55rem + env(safe-area-inset-top));
+  transition: transform .28s ease, opacity .28s ease;
+}
+body.yesuReader .bottomNav { transition: transform .28s ease, opacity .28s ease; }
+body.yesuReader.yesuControlsHidden .topbar { transform: translateY(-110%); opacity: 0; pointer-events: none; }
+body.yesuReader.yesuControlsHidden .bottomNav { transform: translateY(110%); opacity: 0; pointer-events: none; }
+
+.immersiveReader { min-height: 100dvh; }
+.immersiveReader .progressBar {
+  position: fixed; top: 0; left: 0; right: 0; z-index: 59; height: 3px; opacity: .85;
+}
+.immersiveReader .readerToolbar {
+  position: fixed; z-index: 57;
+  top: calc(64px + env(safe-area-inset-top)); left: .6rem; right: .6rem;
+  flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none;
+  transition: transform .28s ease, opacity .28s ease;
+}
+.immersiveReader .readerToolbar::-webkit-scrollbar { display: none; }
+.immersiveReader.controlsHidden .readerToolbar {
+  transform: translateY(calc(-100% - 80px)); opacity: 0; pointer-events: none;
+}
+.immersiveReader .toolbarTitle { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+
+/* Full-width reading column; side menus leave the layout (contents/languages/
+   settings are sheets, book menu is a sheet). */
+.immersiveReader .readerLayout {
+  grid-template-columns: minmax(0, 1fr); max-width: none;
+  padding: calc(.7rem + env(safe-area-inset-top)) clamp(.55rem, 2.5vw, 2rem)
+           calc(1rem + env(safe-area-inset-bottom));
+}
+.immersiveReader .rightMenu { display: none; }
+.immersiveReader .leftMenu { display: none; }
+.immersiveReader .leftMenu.open {
+  display: flex; position: fixed; z-index: 66;
+  left: .6rem; right: .6rem; top: calc(132px + env(safe-area-inset-top));
+  max-height: calc(100dvh - 220px); overflow: auto;
+}
+@media (min-width: 861px) {
+  .immersiveReader .leftMenu.open { right: auto; width: min(430px, 92vw); }
+  .immersiveReader .menuToggle { display: inline-flex; }
+}
+.immersiveReader .sectionHead { display: none; }
+.immersiveReader .readerMain { width: 100%; max-width: 1180px; margin: 0 auto; }
+.immersiveReader .pageRecord {
+  min-height: calc(100dvh - 2.2rem);
+  padding: clamp(.9rem, 3vw, 1.8rem) clamp(.8rem, 3.5vw, 2.2rem);
+  display: flex; flex-direction: column;
+}
+.immersiveReader .pageRecord .parallel { flex: 1; align-content: start; font-size: 1.07em; }
+.immersiveReader .parallel.cols-1 { grid-template-columns: minmax(0, 82ch); margin: 0 auto; width: 100%; }
+.immersiveReader .recordList .record { padding: clamp(.9rem, 3vw, 1.6rem); }
+/* Keep parallel languages side by side even on phones: more text per screen. */
+@media (max-width: 560px) {
+  .immersiveReader .parallel { grid-template-columns: 1fr 1fr; gap: .85rem; }
+  .immersiveReader .parallel.cols-1 { grid-template-columns: minmax(0, 82ch); }
+  .immersiveReader .parallel .langCol + .langCol { border-top: 0; padding-top: 0; }
+  .immersiveReader .justified { text-align: start; hyphens: auto; }
+  .immersiveReader .langCol p { line-height: 1.75; }
+  .immersiveReader .langCol.arabic p { line-height: 1.95; }
+}
+/* Record actions retract with the controls; the small meta line stays. */
+.immersiveReader .recordActions { transition: opacity .25s ease; }
+.immersiveReader.controlsHidden .recordActions { opacity: 0; pointer-events: none; }
+.immersiveReader .recordHead { margin-bottom: .2rem; }
+
+/* Prev / position / Next becomes a floating bar that retracts too. */
+.immersiveReader .pageNav {
+  position: fixed; z-index: 57; left: .6rem; right: .6rem;
+  bottom: calc(72px + env(safe-area-inset-bottom)); margin: 0;
+  max-width: 1180px; margin-inline: auto;
+  transition: transform .28s ease, opacity .28s ease;
+}
+@media (min-width: 861px) {
+  .immersiveReader .pageNav { bottom: calc(14px + env(safe-area-inset-bottom)); }
+}
+.immersiveReader.controlsHidden .pageNav {
+  transform: translateY(calc(100% + 96px)); opacity: 0; pointer-events: none;
+}
+
+/* Subtle handles left behind when controls are hidden. */
+.edgeHandle {
+  position: fixed; z-index: 56; left: 50%; transform: translateX(-50%);
+  width: 120px; height: 30px; border: 0; background: transparent; cursor: pointer;
+  display: grid; place-items: center; padding: 0;
+}
+.edgeHandle span {
+  display: block; width: 52px; height: 5px; border-radius: 999px;
+  background: var(--gold-bright); opacity: .55;
+  box-shadow: 0 1px 6px rgba(4,18,38,.35);
+}
+.edgeHandleTop { top: env(safe-area-inset-top); }
+.edgeHandleBottom { bottom: env(safe-area-inset-bottom); }
+
+/* Dropdown sheets (Languages / Settings): bottom sheet on phones. */
+.sheetBackdrop {
+  position: fixed; inset: 0; z-index: 67; background: rgba(4,18,38,.5);
+  backdrop-filter: blur(3px); display: grid; place-items: end center;
+}
+.readerSheet {
+  width: min(560px, 100%); max-height: calc(100dvh - 90px); overflow: auto;
+  background:
+    radial-gradient(500px 280px at 100% 0%, rgba(201,162,39,.16), transparent 60%),
+    var(--cream);
+  color: var(--ink); border: 1px solid var(--line); border-bottom: 0;
+  border-radius: 24px 24px 0 0; padding: 1.1rem 1.2rem calc(1.3rem + env(safe-area-inset-bottom));
+  box-shadow: 0 -18px 44px rgba(4,18,38,.30);
+  animation: sheetUp .22s ease-out;
+}
+@keyframes sheetUp { from { transform: translateY(28px); opacity: 0; } to { transform: none; opacity: 1; } }
+@media (min-width: 861px) {
+  .sheetBackdrop { place-items: start center; padding-top: calc(132px + env(safe-area-inset-top)); }
+  .readerSheet { border-radius: 24px; border-bottom: 1px solid var(--line); }
+}
+.readerSheet .langQuick { margin-top: .8rem; }
+.readerSheet .langQuick button {
+  min-height: 48px; border: 1px solid var(--line); background: var(--paper); color: var(--ink);
+  border-radius: 999px; padding: .55rem 1rem; font-family: var(--sans); font-weight: 600;
+}
+.settingsRows { display: flex; flex-direction: column; gap: .4rem; }
+.settingsRow {
+  display: flex; justify-content: space-between; align-items: center; gap: 1rem; flex-wrap: wrap;
+  min-height: 56px; padding: .35rem 0; border-bottom: 1px solid var(--line);
+  font-family: var(--sans); font-weight: 600; color: var(--heading);
+}
+.settingsValue { min-width: 3.2rem; text-align: center; font-family: var(--sans); }
+
+/* First-time gesture hint */
+.gestureHint {
+  margin-top: 1.4rem; border: 1px solid var(--gold-soft); background: var(--highlight);
+  border-radius: 18px; padding: 1rem 1.1rem; font-family: var(--sans); line-height: 1.65;
+}
+.gestureHint p { margin: .25rem 0; color: var(--ink); }
+.gestureHint .hintDismiss { margin: .6rem 0 0; }
+
+/* Presentation overlay is immersive too. */
+.overlay { padding: 0; place-items: stretch; }
+.readerPresent {
+  width: 100%; max-height: none; height: 100dvh; border-radius: 0;
+  padding: calc(1rem + env(safe-area-inset-top)) clamp(1rem, 4vw, 3rem)
+           calc(1.4rem + env(safe-area-inset-bottom));
+  position: relative;
+}
+.readerPresent .presentBar { transition: opacity .25s ease, transform .25s ease; }
+.readerPresent.controlsHidden .presentBar {
+  opacity: 0; transform: translateY(-14px); pointer-events: none;
+}
+.presentHandle { position: absolute; }
+@media (prefers-reduced-motion: reduce) {
+  body.yesuReader .topbar, body.yesuReader .bottomNav,
+  .immersiveReader .readerToolbar, .immersiveReader .pageNav,
+  .readerPresent .presentBar, .readerSheet { transition: none; animation: none; }
+}
