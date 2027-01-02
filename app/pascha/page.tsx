@@ -22,22 +22,19 @@ export default function PaschaPage() {
     <main className="pageMain">
       <div className="sectionHead">
         <h1 className="pageTitle">Pascha &amp; Holy Week <span lang="zh-Hant">逾越節與聖週</span></h1>
-        <span>Source needed 待教會提供</span>
+        <span>Coming soon 即將推出</span>
       </div>
 
       <article className="card wide">
-        <p className="meta">Coming when the source is supplied</p>
-        <h2 className="todayBig">Holy Week prayers are on the way</h2>
+        <p className="meta">Holy Week · 聖週</p>
+        <h2 className="todayBig">Holy Week prayers — coming soon</h2>
         <p>
-          The Pascha (Holy Week) service book was not among the workbooks
-          supplied for this app, so its texts are not invented here. Once the
-          church supplies/confirms the Pascha source — like the Bible /
-          Katameros source — each day below will open in the same parallel
-          reader (English / Arabic / 中文 / 廣東話).
+          The Pascha service book is being prepared with the church. When it
+          arrives, each day below will open in the same parallel reader —
+          English, Arabic, 中文 and 廣東話 side by side, with swipe navigation.
         </p>
         <p lang="zh-Hant">
-          聖週祈禱書尚未由教會提供，因此這裏不會自行編寫禮儀文本。教會提供來源後，
-          以下每一天都會在同一個平行閱讀器中開啟。
+          聖週祈禱書正與教會一同準備中。推出後，以下每一天都會在同一個平行閱讀器中開啟。
         </p>
         <div className="heroActions">
           <Link className="btn" href="/book/psalmody">Psalmody 讚美詩集 →</Link>
@@ -54,7 +51,7 @@ export default function PaschaPage() {
         <div className="grid">
           {DAYS.map((d) => (
             <article key={d.name} className="card">
-              <p className="meta">Text to be supplied 待提供</p>
+              <p className="meta">Coming soon 即將推出</p>
               <h3>{d.name} <span lang="zh-Hant" className="chineseTitle">{d.nameZh}</span></h3>
               <p>{d.note}</p>
             </article>

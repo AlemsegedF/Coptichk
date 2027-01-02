@@ -18,7 +18,6 @@ export default function ChurchPage() {
         <p className="meta">Welcome · 歡迎 · أهلاً وسهلاً</p>
         <h2 className="todayBig">{church.name}</h2>
         <p lang="zh-Hant" className="chineseTitle churchNameZh">{church.nameZh}</p>
-        <p lang="ar" dir="rtl" className="arabicTitle">{church.nameAr}</p>
         <p>{church.about}</p>
         <p className="meta">Parish priest · {church.priest}</p>
         <p>{church.bioLine}</p>
@@ -68,12 +67,7 @@ export default function ChurchPage() {
             <a className="btn btnOutline" href={church.websiteUrl} target="_blank" rel="noreferrer">Church website →</a>
           )}
         </div>
-        {!church.facebookUrl && !church.email && !church.phone && (
-          <p className="draftNote">
-            Contact details are placeholders — they will be filled in from the church&apos;s
-            official Facebook page (single file: <code>lib/church.ts</code>).
-          </p>
-        )}
+
       </article>
 
 
@@ -83,10 +77,10 @@ export default function ChurchPage() {
           <details className="qaItem">
             <summary>When are the services? 聚會時間？</summary>
             <p>
-              {church.serviceTimes.map((s) => `${s.name}: ${s.time}.`).join(" ")}
-              {" "}Regular times were not publicly listed when this page was
-              prepared — please check the church Facebook page or contact{" "}
-              {church.priest} for the latest schedule before visiting.
+              Divine Liturgy is celebrated on Wednesday, Saturday and Sunday,
+              10:00 AM – 12:00 PM, and the church is open all day for prayer.
+              For feast days and special services, please check the church
+              Facebook page or message {church.priest}.
             </p>
           </details>
           <details className="qaItem">
@@ -116,12 +110,11 @@ export default function ChurchPage() {
           <details className="qaItem">
             <summary>Where are the Bible, daily readings and Holy Week prayers?</summary>
             <p>
-              Bible text, Katameros daily readings and the Pascha (Holy Week)
-              book were not in the workbooks supplied for this app, so they
-              are labelled “source needed” rather than invented — see{" "}
+              Daily Readings (Katameros), Bible text and the Pascha (Holy Week)
+              book are being prepared with the church and will appear in YESU
+              as “coming soon” sections until they are ready — see{" "}
               <Link href="/today">Today 今日</Link> and{" "}
-              <Link href="/pascha">Pascha 聖週</Link>. They will be added once
-              the church supplies/confirms those sources.
+              <Link href="/pascha">Pascha 聖週</Link>. They will appear here as each book is completed.
             </p>
           </details>
           <details className="qaItem">
@@ -152,7 +145,7 @@ export default function ChurchPage() {
         <h3>Translations &amp; texts</h3>
         <p role="note">{translationNote}</p>
         <p>{church.officialAppNote}</p>
-        <p className="draftNote">{church.sourceNote}</p>
+        
         <p>
           English and Arabic texts come from the church-supplied workbooks. Reading
           preferences (language pair, text size, dark mode), bookmarks and

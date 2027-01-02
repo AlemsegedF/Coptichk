@@ -54,9 +54,8 @@ export default function AppShell({ children }: { children: React.ReactNode }) {
       <footer className="siteFooter">
         <p className="footerChurch">{church.name} · <span lang="zh-Hant">{church.nameZh}</span></p>
         <p>
-          YESU 耶穌 — free for church members. Texts, dates and service times
-          require church confirmation and a permission check before public launch.
-          中文 / 廣東話 are draft AI translations pending church review.
+          YESU 耶穌 — free prayer books for everyone, in English, Arabic,
+          繁體中文 and 廣東話. 中文 / 廣東話 wording is being reviewed with the church.
         </p>
         <nav aria-label="Footer" className="footerNav">
           <Link href="/books">Books</Link>
@@ -68,6 +67,7 @@ export default function AppShell({ children }: { children: React.ReactNode }) {
           <Link href="/bookmarks">Saved</Link>
           <Link href="/church">Church</Link>
         </nav>
+        <p className="footerVersion">YESU 耶穌 · Version 1.0 · Made for the Coptic community in Hong Kong 香港</p>
       </footer>
       <nav className="bottomNav" aria-label="Primary">
         {NAV.map((n) => (

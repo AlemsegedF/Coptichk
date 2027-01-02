@@ -82,7 +82,21 @@ export default function SearchPage() {
 
       {error && <p className="notice" role="alert">{error}</p>}
       {query.trim().length >= 2 && !entries && !error && (
-        <p className="churchIntro" aria-live="polite">Loading search index…</p>
+        <div aria-live="polite" aria-busy="true">
+          <p className="churchIntro">Searching every book… 搜尋中</p>
+          {[0,1,2].map((i) => (
+            <div key={i} className="card skeletonCard" aria-hidden="true">
+              <div className="skeletonLine w40" /><div className="skeletonLine w80" /><div className="skeletonLine w60" />
+            </div>
+          ))}
+        </div>
+      )}
+      {query.trim().length < 2 && (
+        <div className="chipRow" aria-label="Suggested searches">
+          {["Kyrie eleyson", "主啊憐憫", "يا رب ارحم", "zyu2 aa3", "Thanksgiving", "感恩"].map((s) => (
+            <button key={s} type="button" className="chip" onClick={() => { setQuery(s); ensureIndex(); }}>{s}</button>
+          ))}
+        </div>
       )}
       {entries && query.trim().length >= 2 && (
         <p className="meta" aria-live="polite">
@@ -102,7 +116,12 @@ export default function SearchPage() {
         ))}
       </div>
       {entries && query.trim().length >= 2 && results.length === 0 && (
-        <p className="churchIntro">No results for “{query}”. Try fewer words, or another language.</p>
+        <article className="card wide emptyState">
+          <p className="emptyGlyph" aria-hidden="true">⌕</p>
+          <h3>No results for “{query}”</h3>
+          <p>Try fewer words, check the spelling, or search in another language — English, Arabic, 中文 or Jyutping.</p>
+          <button type="button" className="btn btnOutline" onClick={() => setQuery("")}>Clear search 清除</button>
+        </article>
       )}
     </main>
   );

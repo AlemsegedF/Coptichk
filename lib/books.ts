@@ -9,13 +9,13 @@ export interface Book {
 }
 
 export const books: Book[] = [
-  { slug: "agpeya", titleEn: "Agpeya", titleZh: "時辰祈禱書", titleAr: "الأجبية", sourceFile: "Agpeya.xlsx", rowsApprox: 372, note: "Book of Hours — 9 sheets in source workbook." },
-  { slug: "liturgy", titleEn: "Liturgy", titleZh: "神聖禮儀", titleAr: "القداس", sourceFile: "Liturgy.xlsx", rowsApprox: 1981, note: "Divine Liturgy — 5 sheets in source workbook." },
-  { slug: "psalmody", titleEn: "Psalmody", titleZh: "讚美詩集", titleAr: "الإبصلمودية", sourceFile: "Psalmody.xlsx", rowsApprox: 753, note: "Psalmody / praise." },
-  { slug: "synaxarium", titleEn: "Synaxarium", titleZh: "聖人曆", titleAr: "السنكسار", sourceFile: "synexarium.xlsx", rowsApprox: 1770, note: "Daily commemorations by Coptic day/month — 3 sheets." },
+  { slug: "agpeya", titleEn: "Agpeya", titleZh: "時辰祈禱書", titleAr: "الأجبية", sourceFile: "Agpeya.xlsx", rowsApprox: 372, note: "The Book of Hours — prayers for every hour of the day and night." },
+  { slug: "liturgy", titleEn: "Liturgy", titleZh: "神聖禮儀", titleAr: "القداس", sourceFile: "Liturgy.xlsx", rowsApprox: 1981, note: "Vespers, Matins and the Divine Liturgies of St Basil, St Gregory and St Cyril." },
+  { slug: "psalmody", titleEn: "Psalmody", titleZh: "讚美詩集", titleAr: "الإبصلمودية", sourceFile: "Psalmody.xlsx", rowsApprox: 753, note: "Midnight praises and the hymns of the Church." },
+  { slug: "synaxarium", titleEn: "Synaxarium", titleZh: "聖人曆", titleAr: "السنكسار", sourceFile: "synexarium.xlsx", rowsApprox: 1770, note: "The saints and feasts of every Coptic day." },
   { slug: "unction", titleEn: "Unction", titleZh: "傅油聖事", titleAr: "مسحة المرضى", sourceFile: "Unction.xlsx", rowsApprox: 2545, note: "Anointing of the sick." },
   { slug: "baptism", titleEn: "Baptism", titleZh: "洗禮", titleAr: "المعمودية", sourceFile: "Baptism.xlsx", rowsApprox: 382, note: "Baptism service." },
-  { slug: "engagement", titleEn: "Engagement", titleZh: "訂婚禮", titleAr: "الخطوبة", sourceFile: "Engagment.xlsx", rowsApprox: 118, note: "Engagement service. Source filename spelling kept as supplied." },
+  { slug: "engagement", titleEn: "Engagement", titleZh: "訂婚禮", titleAr: "الخطوبة", sourceFile: "Engagment.xlsx", rowsApprox: 118, note: "The engagement service." },
   { slug: "funeral", titleEn: "Funeral", titleZh: "安息禮", titleAr: "الجنازة", sourceFile: "Funeral.xlsx", rowsApprox: 934, note: "Funeral service." },
   { slug: "home-blessings", titleEn: "Home Blessings", titleZh: "家居祝福", titleAr: "مباركة المنازل", sourceFile: "Home Blessings.xlsx", rowsApprox: 188, note: "Blessing of homes." },
   { slug: "bathing-prayer", titleEn: "Bathing Prayer", titleZh: "洗濯祈禱", titleAr: "صلاة الطشت", sourceFile: "Bathing Prayer-صلاة الطشت.xlsx", rowsApprox: 227, note: "Bathing prayer (صلاة الطشت)." },

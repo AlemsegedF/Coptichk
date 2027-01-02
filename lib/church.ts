@@ -39,7 +39,7 @@ export const church = {
   mapUrl:
     "https://www.google.com/maps/search/?api=1&query=22.308171,114.223939",
   about:
-    "St. Mark and St. Thomas Coptic Orthodox Church – Hong Kong (聖馬可和聖多馬科普特正教教堂), served by Fr Dawoud Hanna in Kwun Tong, Kowloon. The church livestreams the Divine Liturgy and evening prayer. Details from the church's public Facebook page (facebook.com/coptichk), viewed 1 January 2027.",
+    "St. Mark and St. Thomas Coptic Orthodox Church – Hong Kong (聖馬可和聖多馬科普特正教教堂), served by Fr Dawoud Hanna in Kwun Tong, Kowloon. Where everyone is accepted & loved — Divine Liturgy Wednesday, Saturday and Sunday 10:00 AM – 12:00 PM, and the church is open all day.",
   sourceNote:
     "Church name, address and contact details from the public Facebook page facebook.com/coptichk, viewed 1 January 2027. Service times confirmed by the church community.",
   officialAppNote:

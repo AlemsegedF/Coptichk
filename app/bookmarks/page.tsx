@@ -31,15 +31,24 @@ export default function BookmarksPage() {
         <span>{saved.length} bookmark{saved.length === 1 ? "" : "s"}</span>
       </div>
       <p className="churchIntro">
-        Bookmarks and continue-reading are stored only on this device (localStorage).
-        Tap ☆ Save on any entry in a book to keep it here.
+        Your saved prayers and reading place live only on this device — no account needed.
+        Tap ☆ Save on any reading to keep it here.
       </p>
 
+      {!loaded && (
+        <div aria-busy="true"><div className="card skeletonCard" aria-hidden="true">
+          <div className="skeletonLine w40" /><div className="skeletonLine w80" />
+        </div><span className="srOnly">Loading saved prayers…</span></div>
+      )}
       {loaded && saved.length === 0 && (
-        <article className="card wide">
-          <h3>No bookmarks yet</h3>
-          <p>Open a book and tap ☆ Save on a prayer or reading you return to often.</p>
-          <Link className="btn" href="/books">Browse books →</Link>
+        <article className="card wide emptyState">
+          <p className="emptyGlyph" aria-hidden="true">★</p>
+          <h3>No saved prayers yet 尚未收藏</h3>
+          <p>Open any book and tap ☆ Save on a prayer you return to often — it will wait for you here.</p>
+          <div className="heroActions">
+            <Link className="btn btnGold" href="/book/agpeya">Open Agpeya →</Link>
+            <Link className="btn btnOutline" href="/books">Browse books 圖書館</Link>
+          </div>
         </article>
       )}
 

@@ -23,6 +23,10 @@ export default function QuizClient() {
           ? `You scored ${score} / ${quizQuestions.length}. 你答對了 ${score} / ${quizQuestions.length} 題。`
           : `Question ${Math.min(answered + 1, quizQuestions.length)} of ${quizQuestions.length} · 第 ${Math.min(answered + 1, quizQuestions.length)} 題，共 ${quizQuestions.length} 題`}
       </p>
+      <div className="quizProgress" role="progressbar" aria-label="Quiz progress"
+        aria-valuemin={0} aria-valuemax={quizQuestions.length} aria-valuenow={answered}>
+        <span style={{ width: `${(answered / quizQuestions.length) * 100}%` }} />
+      </div>
       <div className="quizList">
         {quizQuestions.map((q, qi) => {
           const chosen = answers[qi];

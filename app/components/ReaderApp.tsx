@@ -57,6 +57,7 @@ export default function ReaderApp({
   const [contentsOpen, setContentsOpen] = useState(false);
   const [contentsQuery, setContentsQuery] = useState("");
   const [expanded, setExpanded] = useState<Set<string>>(new Set());
+  const [showSwipeHint, setShowSwipeHint] = useState(false);
   const lastRecentRef = useRef<string>("");
   const touchRef = useRef<{ x: number; y: number; t: number } | null>(null);
   const contentsRef = useRef<HTMLDivElement | null>(null);
@@ -117,8 +118,12 @@ export default function ReaderApp({
       } catch { /* hash update is best-effort */ }
     }
   }, [records, remember]);
-  const goNext = useCallback(() => goTo(entryIdx + 1, 1), [goTo, entryIdx]);
-  const goPrev = useCallback(() => goTo(entryIdx - 1, -1), [goTo, entryIdx]);
+  const dismissSwipeHint = useCallback(() => {
+    setShowSwipeHint(false);
+    try { window.localStorage.setItem("yesu.swipeHint.v1", "seen"); } catch { /* private mode */ }
+  }, []);
+  const goNext = useCallback(() => { dismissSwipeHint(); goTo(entryIdx + 1, 1); }, [goTo, entryIdx, dismissSwipeHint]);
+  const goPrev = useCallback(() => { dismissSwipeHint(); goTo(entryIdx - 1, -1); }, [goTo, entryIdx, dismissSwipeHint]);
 
   /** Swipe left = next reading, swipe right = previous. Vertical scroll untouched. */
   const swipeHandlers = (onNext: () => void, onPrev: () => void) => ({
@@ -160,6 +165,7 @@ export default function ReaderApp({
       setSecondary(prefs.secondaryLang as LangKey | "none");
     }
     setSaved(loadBookmarks());
+    try { setShowSwipeHint(!window.localStorage.getItem("yesu.swipeHint.v1")); } catch { setShowSwipeHint(true); }
     const params = new URLSearchParams(window.location.search);
     const wantedSection = params.get("section");
     const hash = decodeURIComponent(window.location.hash.replace(/^#/, ""));
@@ -287,24 +293,45 @@ export default function ReaderApp({
   return (
     <main className={present ? "present" : ""} style={{ fontSize: `${fontScale}rem` }}>
       <div className="progressBar" role="progressbar" aria-label="Reading progress"
-        aria-valuemin={0} aria-valuemax={100} aria-valuenow={Math.round(progress * 100)}>
-        <span style={{ width: `${progress * 100}%` }} />
+        aria-valuemin={0} aria-valuemax={100}
+        aria-valuenow={Math.round((mode === "page" && records.length > 1
+          ? entryIdx / (records.length - 1) : progress) * 100)}>
+        <span style={{ width: `${(mode === "page" && records.length > 1
+          ? entryIdx / (records.length - 1) : progress) * 100}%` }} />
       </div>
 
       <div className="readerToolbar" aria-label="Reader toolbar">
-        <button type="button" className="toolBtn menuToggle" aria-expanded={menuOpen}
+        <button type="button" className="toolBtn menuToggle" title="Book menu — languages, search, all books" aria-expanded={menuOpen}
           onClick={() => setMenuOpen(!menuOpen)}>☰ Menu</button>
-        <button type="button" className="toolBtn contentsToggle" aria-haspopup="dialog"
+        <button type="button" className="toolBtn contentsToggle" title="Contents — section titles and sub-titles" aria-haspopup="dialog"
           aria-expanded={contentsOpen} onClick={openContents}>☰ Contents 目錄</button>
         <div className="toolbarGroup" role="group" aria-label="Reading mode">
           <button type="button" className="toolBtn" aria-pressed={mode === "page"}
-            onClick={() => setMode("page")}>⇄ Swipe</button>
+            title="One reading at a time — swipe left / right" onClick={() => setMode("page")}>⇄ Swipe</button>
           <button type="button" className="toolBtn" aria-pressed={mode === "scroll"}
-            onClick={() => setMode("scroll")}>↕ Scroll</button>
+            title="Continuous scrolling list" onClick={() => setMode("scroll")}>↕ Scroll</button>
         </div>
         <span className="toolbarTitle">
           {activeBook.titleEn} <span lang="zh-Hant">{activeBook.titleZh}</span>
         </span>
+        <label className="toolbarLang">
+          <span className="srOnly">Reading languages</span>
+          <select aria-label="Reading languages 語言" title="Reading languages 語言"
+            value={`${primary}+${secondary}`}
+            onChange={(e) => {
+              const [a, b] = e.target.value.split("+");
+              pickLangs(a as LangKey, b as LangKey | "none");
+            }}>
+            <option value="en+ar">EN + عربي</option>
+            {available.some((l) => l.key === "zh") && <option value="en+zh">EN + 中文</option>}
+            {available.some((l) => l.key === "zh") && <option value="ar+zh">عربي + 中文</option>}
+            {available.some((l) => l.key === "yue") && <option value="zh+yue">中文 + 廣東話</option>}
+            {available.some((l) => l.key === "cop") && <option value="en+cop">EN + Ⲁⲗⲫⲁ</option>}
+            <option value="en+none">English only</option>
+            <option value="ar+none">عربي فقط</option>
+            {available.some((l) => l.key === "zh") && <option value="zh+none">中文</option>}
+          </select>
+        </label>
         <div className="toolbarGroup" role="group" aria-label="Text size">
           <button type="button" className="toolBtn" onClick={() => changeFont(-0.1)} aria-label="Decrease text size">A−</button>
           <button type="button" className="toolBtn" onClick={() => changeFont(0.1)} aria-label="Increase text size">A+</button>
@@ -313,7 +340,7 @@ export default function ReaderApp({
           onClick={() => { const n = dark ? "navy" : "dark"; applyTheme(n); setDark(!dark); }}>
           {dark ? "☀ Light" : "☾ Dark"}
         </button>
-        <button type="button" className="toolBtn" aria-pressed={present} onClick={() => setPresent(!present)}>
+        <button type="button" className="toolBtn" title="Large text for church presentation" aria-pressed={present} onClick={() => setPresent(!present)}>
           {present ? "Exit present" : "⛶ Present"}
         </button>
         <Link className="toolBtn" href="/bookmarks">★ Saved</Link>
@@ -392,7 +419,7 @@ export default function ReaderApp({
             </h1>
             <span aria-live="polite">{filtered.length.toLocaleString()} / {records.length.toLocaleString()}</span>
           </div>
-          {usingSamples && <p className="notice" role="note">Sample placeholder only — this workbook has not been imported yet.</p>}
+          {usingSamples && <p className="notice" role="note">This book is being prepared with the church and will appear here soon. 此書正準備中，即將推出。</p>}
           {mode === "page" && current && (
             <>
               <div className="swipeArea" {...swipeHandlers(goNext, goPrev)}>
@@ -415,8 +442,33 @@ export default function ReaderApp({
                       </button>
                     </div>
                   </div>
+                  {entryIdx > 0 && records[entryIdx - 1].section_key !== current.section_key && (
+                    <p className="sectionTransition" role="note">
+                      ✚ {sectionLabel(current.section_key)}
+                    </p>
+                  )}
                   {parallel(current)}
-                  <p className="swipeHint" aria-hidden="true">← swipe → · 左右滑動翻頁</p>
+                  {showSwipeHint ? (
+                    <p className="swipeHint swipeHintAnimated">
+                      <span aria-hidden="true">←</span> Swipe to turn the page
+                      <span aria-hidden="true">→</span> · 左右滑動翻頁
+                      <button type="button" className="hintDismiss" onClick={dismissSwipeHint}>Got it</button>
+                    </p>
+                  ) : (
+                    <p className="swipeHint" aria-hidden="true">← swipe → · 左右滑動翻頁</p>
+                  )}
+                  {entryIdx >= records.length - 1 && (
+                    <div className="endOfBook">
+                      <p className="emptyGlyph" aria-hidden="true">✚</p>
+                      <h3>End of {activeBook.titleEn} 全書完</h3>
+                      <p>Peace be with you. Choose another book, or revisit the contents.</p>
+                      <div className="heroActions">
+                        <button type="button" className="btn" onClick={openContents}>☰ Contents 目錄</button>
+                        <Link className="btn btnOutline" href="/books">Library 圖書館</Link>
+                        <Link className="btn btnOutline" href="/today">Today 今日</Link>
+                      </div>
+                    </div>
+                  )}
                 </article>
               </div>
               <nav className="pageNav" aria-label="Reading navigation">
@@ -432,7 +484,14 @@ export default function ReaderApp({
               </nav>
             </>
           )}
-          {mode === "scroll" && filtered.length === 0 && <p className="churchIntro">No entries match “{query}” in this book.</p>}
+          {mode === "scroll" && filtered.length === 0 && (
+            <article className="card wide emptyState">
+              <p className="emptyGlyph" aria-hidden="true">⌕</p>
+              <h3>No matches in {activeBook.titleEn}</h3>
+              <p>Nothing matches “{query}”. Try fewer words, or clear the search to read the whole book.</p>
+              <button type="button" className="btn btnOutline" onClick={() => { setQuery(""); setSection("all"); }}>Clear search 清除</button>
+            </article>
+          )}
           {mode === "scroll" && (
           <>
           <div className="recordList">
@@ -518,6 +577,16 @@ export default function ReaderApp({
                 onChange={(e) => setContentsQuery(e.target.value)} />
             </label>
             <div className="contentsList" ref={contentsRef}>
+              {contentsNeedle && !grouped.some(({ key, entries }) =>
+                entries.some(({ r }) => [subtitleOf(r), r.title_zh, r.title_ar, sectionLabel(key)]
+                  .filter(Boolean).join(" ").toLowerCase().includes(contentsNeedle))) && (
+                <div className="emptyState contentsEmpty">
+                  <p className="emptyGlyph" aria-hidden="true">☰</p>
+                  <h3>No titles match “{contentsQuery}”</h3>
+                  <p>Try another word, or clear the search to see every title.</p>
+                  <button type="button" className="btn btnOutline" onClick={() => setContentsQuery("")}>Clear 清除</button>
+                </div>
+              )}
               {grouped.map(({ key, entries }) => {
                 const visible = contentsNeedle
                   ? entries.filter(({ r }) =>

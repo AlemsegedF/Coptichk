@@ -8,6 +8,8 @@ import HomeClient from "./components/HomeClient";
 import ApkDownload from "./components/ApkDownload";
 import ContactFather from "./components/ContactFather";
 import VerseOfDay from "./components/VerseOfDay";
+import WelcomeCard from "./components/WelcomeCard";
+import NextLiturgy from "./components/NextLiturgy";
 
 export const revalidate = 3600;
 
@@ -28,8 +30,7 @@ export default function Home() {
           <h1>
             YESU <span className="heroGold" lang="zh-Hant">耶穌</span>
           </h1>
-          <p className="heroChurch">St. Mark &amp; St. Thomas Coptic Orthodox Church – Hong Kong</p>
-          <p className="heroChurch" lang="zh-Hant">{church.name} · {church.nameZh}</p>
+          <p className="heroChurch">St. Mark &amp; St. Thomas Coptic Orthodox Church – Hong Kong<br /><span lang="zh-Hant">{church.nameZh}</span></p>
           <p className="heroText">{church.tagline}</p>
           <div className="heroActions">
             <Link className="btn btnGold" href="/today">☀ Today · {coptic.label}</Link>
@@ -38,20 +39,19 @@ export default function Home() {
           </div>
           {total > 0 && (
             <p className="heroMeta">
-              {books.length} books · {total.toLocaleString()} entries loaded from the church workbooks.
-              Works offline after your first visit — add it to your home screen.
+              {books.length} books · {total.toLocaleString()} prayers &amp; readings, free for everyone.
+              Install YESU to your home screen and read offline.
             </p>
           )}
         </div>
       </section>
 
-      <section className="section"><ContactFather /></section>
-      <section className="section"><ApkDownload /></section>
-      <HomeClient />
-
-      <section className="section" id="verse" aria-label="Verse of the Day">
+      <WelcomeCard />
+      <section className="section homeTop" aria-label="Next liturgy and verse of the day">
+        <NextLiturgy />
         <VerseOfDay />
       </section>
+      <HomeClient />
 
       <section className="section" id="more" aria-labelledby="more-title">
         <div className="sectionHead">
@@ -65,9 +65,9 @@ export default function Home() {
             <Link className="btn" href="/short-prayers">Pray →</Link>
           </article>
           <article className="card">
-            <p className="meta">Holy Week · source needed</p>
+            <p className="meta">Holy Week · coming soon 即將推出</p>
             <h3>Pascha <span lang="zh-Hant" className="chineseTitle">逾越節與聖週</span></h3>
-            <p>Holy Week prayers will appear here once the church supplies the Pascha source.</p>
+            <p>The days of Holy Week, prepared for the Pascha prayers when the church book is added.</p>
             <Link className="btn btnOutline" href="/pascha">See the days →</Link>
           </article>
           <article className="card">
@@ -98,11 +98,11 @@ export default function Home() {
               ))}
             </ul>
           ) : (
-            <p>No Synaxarium heading found for this Coptic day in the imported data.</p>
+            <p>Commemorations for this day are being prepared — open the Synaxarium to read the day in full.</p>
           )}
           <p className="draftNote">
-            Daily Katameros readings and Bible text were not in the supplied workbooks, so they
-            are not invented here — that source still needs to be supplied/confirmed by the church.
+            Daily Readings (Katameros) are coming soon — being prepared with the church.
+            每日讀經即將推出。
           </p>
           <div className="heroActions">
             <Link className="btn" href={`/book/synaxarium?section=${coptic.synaxariumSection}`}>
@@ -128,7 +128,6 @@ export default function Home() {
         </div>
         <article className="card wide">
           <h3>{church.name} <span lang="zh-Hant" className="chineseTitle">{church.nameZh}</span></h3>
-          <p lang="ar" dir="rtl" className="arabicTitle">{church.nameAr}</p>
           <p>{church.address}</p>
           <div className="grid">
             {church.serviceTimes.map((s) => (
@@ -141,6 +140,8 @@ export default function Home() {
           </div>
           <p className="draftNote" role="note">{translationNote}</p>
         </article>
+        <ContactFather />
+        <ApkDownload />
       </section>
     </main>
   );

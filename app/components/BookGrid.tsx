@@ -15,7 +15,7 @@ export default function BookGrid({ counts }: { counts: Record<string, number> })
           <div className="bookCardTop">
             <span className="bookGlyph" aria-hidden="true">{GLYPHS[b.slug] ?? "✚"}</span>
             <p className="meta">
-              {counts[b.slug] ? `${counts[b.slug].toLocaleString()} entries` : "Sample only"}
+              {counts[b.slug] ? `${counts[b.slug].toLocaleString()} entries` : "Coming soon"}
             </p>
           </div>
           <h3>

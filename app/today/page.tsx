@@ -69,19 +69,18 @@ export default function TodayPage() {
             ))}
           </div>
         ) : (
-          <p className="churchIntro">No Synaxarium heading found for this Coptic day in the imported data.</p>
+          <article className="card wide emptyState"><p className="emptyGlyph" aria-hidden="true">☩</p><h3>Commemorations for this day are being prepared</h3><p>Please open the Synaxarium to read this Coptic day in full.</p><Link className="btn" href={`/book/synaxarium?section=${coptic.synaxariumSection}`}>Open Synaxarium →</Link></article>
         )}
       </section>
 
       <article className="card wide">
         <p className="meta">Katameros · Daily readings · Bible 聖經</p>
-        <p><span className="sourceBadge">Source needed 待教會提供</span></p>
-        <h3>Coming when the source is supplied</h3>
+        <p><span className="sourceBadge">Coming soon 即將推出</span></p>
+        <h3>Daily Readings — coming soon 每日讀經即將推出</h3>
         <p>
-          Daily readings and Bible text were not in the supplied workbooks, so they are
-          not invented here. Per the church&apos;s App Comments, Bible text must match the
-          Coptic Reader App source — that source still needs to be supplied/confirmed.
-          The Synaxarium above already holds the daily commemorations by Coptic day/month.
+          The Katameros daily readings are being prepared with the church so they
+          match the Coptic Reader. Until they arrive, today&apos;s Synaxarium
+          commemorations above and the Verse of the Day are here for your prayer.
         </p>
         <div className="heroActions">
           <Link className="btn btnOutline" href="/short-prayers">Short Prayers 短禱文</Link>

@@ -35,15 +35,15 @@ export default function BooksPage() {
           <article className="card">
             <p className="meta">Holy Week</p>
             <h3>Pascha <span lang="zh-Hant" className="chineseTitle">逾越節與聖週</span></h3>
-            <p><span className="sourceBadge">Source needed 待教會提供</span></p>
-            <p>Holy Week texts will be added once the church supplies the Pascha source.</p>
+            <p><span className="sourceBadge">Coming soon 即將推出</span></p>
+            <p>Holy Week prayers, prepared with the church for the Pascha book.</p>
             <Link className="btn btnOutline" href="/pascha">See the days →</Link>
           </article>
           <article className="card">
             <p className="meta">Daily readings</p>
             <h3>Bible / Katameros <span lang="zh-Hant" className="chineseTitle">聖經 / 每日讀經</span></h3>
-            <p><span className="sourceBadge">Source needed 待教會提供</span></p>
-            <p>Bible text and daily Katameros readings were not in the supplied workbooks and must match the Coptic Reader source — that source still needs to be supplied/confirmed by the church.</p>
+            <p><span className="sourceBadge">Coming soon 即將推出</span></p>
+            <p>Daily readings for every day of the Coptic year — being prepared with the church.</p>
             <Link className="btn btnOutline" href="/today">Today 今日 →</Link>
           </article>
         </div>
